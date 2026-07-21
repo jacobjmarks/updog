@@ -34,8 +34,17 @@ public partial class MainLayout
     {
         await AppState.EnsureReadyAsync();
 
-        var themePreference = await LocalStorageService.GetItemAsync<bool?>("updog:cfg:dark-mode");
-        IsDarkMode = themePreference ?? await _mudThemeProvider.GetSystemPreference();
+        var (hasThemePreference, themePreference) = await LocalStorageService.TryGetItemAsync<bool?>("updog:cfg:dark-mode");
+        if (hasThemePreference)
+        {
+            IsDarkMode = themePreference ?? await _mudThemeProvider.GetSystemPreference();
+        }
+        else
+        {
+            // Missing or invalid stored value: reset to current system preference.
+            IsDarkMode = await _mudThemeProvider.GetSystemPreference();
+        }
+
         UpdateDarkLightModeIcon();
     }
 

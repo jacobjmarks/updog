@@ -16,8 +16,26 @@ public sealed class SessionStorageService(IJSRuntime js)
 
     public async Task<T?> GetItemAsync<T>(string key)
     {
+        var (_, value) = await TryGetItemAsync<T>(key);
+        return value;
+    }
+
+    public async Task<(bool Success, T? Value)> TryGetItemAsync<T>(string key)
+    {
         var value = await _js.InvokeAsync<string>("sessionStorage.getItem", key);
-        return value == null ? default : JsonSerializer.Deserialize<T>(value);
+        if (value is null)
+        {
+            return (false, default);
+        }
+
+        try
+        {
+            return (true, JsonSerializer.Deserialize<T>(value, SerializerOptions));
+        }
+        catch (JsonException)
+        {
+            return (false, default);
+        }
     }
 
     public async Task RemoveItemAsync(string key)

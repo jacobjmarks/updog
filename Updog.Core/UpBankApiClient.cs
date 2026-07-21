@@ -65,7 +65,7 @@ public sealed class UpBankApiClient : IDisposable
         if (filterSince.HasValue)
             qs = qs.Add("filter[since]", filterSince.Value.ToString("o"));
         if (filterUntil.HasValue)
-            qs = qs.Add("filter[since]", filterUntil.Value.ToString("o"));
+            qs = qs.Add("filter[until]", filterUntil.Value.ToString("o"));
         if (filterCategory != null)
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
@@ -94,7 +94,7 @@ public sealed class UpBankApiClient : IDisposable
         if (filterSince.HasValue)
             qs = qs.Add("filter[since]", filterSince.Value.ToString("o"));
         if (filterUntil.HasValue)
-            qs = qs.Add("filter[since]", filterUntil.Value.ToString("o"));
+            qs = qs.Add("filter[until]", filterUntil.Value.ToString("o"));
         if (filterCategory != null)
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
@@ -120,19 +120,57 @@ public sealed class UpBankApiClient : IDisposable
 
 public static class UpBankApiClientExtensions
 {
-    public static IAsyncEnumerable<AccountResource> GetAllAccountsAsync(this UpBankApiClient client, CancellationToken ct = default)
+    public static IAsyncEnumerable<AccountResource> GetAllAccountsAsync(
+        this UpBankApiClient client,
+        string? filterAccountType = null,
+        string? filterOwnershipType = null,
+        CancellationToken ct = default)
     {
-        return Exhaust(client, (c, ct) => c.GetAccountsAsync(pageSize: 100, ct: ct), ct);
+        return Exhaust(client, (c, token) => c.GetAccountsAsync(
+            pageSize: 100,
+            filterAccountType: filterAccountType,
+            filterOwnershipType: filterOwnershipType,
+            ct: token), ct);
     }
 
-    public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(this UpBankApiClient client, CancellationToken ct = default)
+    public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(
+        this UpBankApiClient client,
+        DateTimeOffset? filterSince = null,
+        string? filterStatus = null,
+        DateTimeOffset? filterUntil = null,
+        string? filterCategory = null,
+        string? filterTag = null,
+        CancellationToken ct = default)
     {
-        return Exhaust(client, (c, ct) => c.GetTransactionsAsync(pageSize: 100, ct: ct), ct);
+        return Exhaust(client, (c, token) => c.GetTransactionsAsync(
+            pageSize: 100,
+            filterStatus: filterStatus,
+            filterSince: filterSince,
+            filterUntil: filterUntil,
+            filterCategory: filterCategory,
+            filterTag: filterTag,
+            ct: token), ct);
     }
 
-    public static IAsyncEnumerable<TransactionResource> GetAllTransactionsByAccountAsync(this UpBankApiClient client, string accountId, CancellationToken ct = default)
+    public static IAsyncEnumerable<TransactionResource> GetAllTransactionsByAccountAsync(
+        this UpBankApiClient client,
+        string accountId,
+        DateTimeOffset? filterSince = null,
+        string? filterStatus = null,
+        DateTimeOffset? filterUntil = null,
+        string? filterCategory = null,
+        string? filterTag = null,
+        CancellationToken ct = default)
     {
-        return Exhaust(client, (c, ct) => c.GetTransactionsByAccountAsync(accountId, pageSize: 100, ct: ct), ct);
+        return Exhaust(client, (c, token) => c.GetTransactionsByAccountAsync(
+            accountId,
+            pageSize: 100,
+            filterStatus: filterStatus,
+            filterSince: filterSince,
+            filterUntil: filterUntil,
+            filterCategory: filterCategory,
+            filterTag: filterTag,
+            ct: token), ct);
     }
 
     private static async IAsyncEnumerable<T> Exhaust<T>(UpBankApiClient client, Func<UpBankApiClient, CancellationToken, Task<PagedResource<T>>> getFirstPage, [EnumeratorCancellation] CancellationToken ct = default)
