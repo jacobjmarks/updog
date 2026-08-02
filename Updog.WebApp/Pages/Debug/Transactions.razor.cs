@@ -38,6 +38,10 @@ public partial class Transactions
         _filters.Add(new("Transfer Account", t => FilterValues.Single(t.Relationships?.TransferAccount?.Data?.Id)));
         _filters.Add(new("Tags", t => FilterValues.Many(t.Relationships?.Tags?.Data?.Select(d => d.Id))));
 
+        _filters.Add(new("Is Internal", t => FilterValues.Single(t.IsInternal().ToString()),
+            helpText: "Updog's consideration of whether a transaction should not be considered as money which has been either " +
+                "gained or lost. For example, this includes transfers between Transaction accounts and Savers."));
+
         await LoadAsync();
     }
 

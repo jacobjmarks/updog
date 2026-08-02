@@ -12,9 +12,10 @@ public static class DebugJson
 /// values extracted via <see cref="ValueSelector"/>. A real <c>null</c> value is used as the sentinel for
 /// "missing/no value", rendered to the user as "Unset" (with a "Not unset" counterpart option).
 /// </summary>
-public sealed class ResourceFilterDefinition<T>(string label, Func<T, IEnumerable<string?>> valueSelector)
+public sealed class ResourceFilterDefinition<T>(string label, Func<T, IEnumerable<string?>> valueSelector, string? helpText = null)
 {
     public string Label { get; } = label;
+    public string? HelpText { get; } = helpText;
     public Func<T, IEnumerable<string?>> ValueSelector { get; } = valueSelector;
     public List<string?> Options { get; set; } = [];
     public HashSet<string?> Selected { get; } = [];

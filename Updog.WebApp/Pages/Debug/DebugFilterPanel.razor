@@ -5,8 +5,17 @@
         @foreach (var filter in Filters)
         {
             <MudItem xs="6" sm="6" md="4">
-                <MudSelect T="string" Label="@filter.Label" MultiSelection="true" Placeholder="Any"
-                           Clearable="@(filter.Selected.Count > 0)" SelectedValues="filter.Selected"
+                <div class="d-flex align-center mud-input-label" style="gap: 4px;">
+                    <MudText Typo="Typo.body2">@filter.Label</MudText>
+                    @if (filter.HelpText is not null)
+                    {
+                        <MudTooltip Text="@filter.HelpText" RootClass="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.HelpOutline" Size="Size.Small" Class="mud-text-secondary" />
+                        </MudTooltip>
+                    }
+                </div>
+                <MudSelect T="string" MultiSelection="true" Placeholder="Any" Clearable="@(filter.Selected.Count > 0)"
+                           SelectedValues="filter.Selected"
                            SelectedValuesChanged="@((IReadOnlyCollection<string?>? values) => OnFilterValuesChanged(filter, values))"
                            MultiSelectionTextFunc='@(selected => selected == null || selected.Count == 0 ? "" : $"{selected.Count} selected")'>
                     @foreach (var option in filter.Options)
