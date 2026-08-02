@@ -6,6 +6,50 @@ namespace Updog.Core.Models;
 public sealed class TransactionResource : Resource
 {
     public TransactionAttributes Attributes { get; set; } = null!;
+    public TransactionRelationships? Relationships { get; set; }
+}
+
+public sealed class TransactionRelationships
+{
+    public TransactionCategoryRelationship? Category { get; set; }
+    public TransactionTagsRelationship? Tags { get; set; }
+    public TransactionTransferAccountRelationship? TransferAccount { get; set; }
+    public TransactionParentCategoryRelationship? ParentCategory { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+}
+
+public sealed class TransactionParentCategoryRelationship
+{
+    public CategoryResourceIdentifier? Data { get; set; }
+}
+
+public sealed class TransactionCategoryRelationship
+{
+    public CategoryResourceIdentifier? Data { get; set; }
+}
+
+public sealed class TransactionTagsRelationship
+{
+    public List<TagResourceIdentifier> Data { get; set; } = [];
+}
+
+public sealed class TransactionTransferAccountRelationship
+{
+    public AccountResourceIdentifier? Data { get; set; }
+}
+
+public sealed class AccountResourceIdentifier
+{
+    public string Type { get; set; } = null!;
+    public string Id { get; set; } = null!;
+}
+
+public sealed class TagResourceIdentifier
+{
+    public string Type { get; set; } = null!;
+    public string Id { get; set; } = null!;
 }
 
 public sealed class TransactionAttributes
@@ -22,6 +66,16 @@ public sealed class TransactionAttributes
     public DateTimeOffset? SettledAt { get; set; }
     public string? TransactionType { get; set; }
     public NoteObject? Note { get; set; }
+    public bool IsCategorizable { get; set; }
+    public PerformingCustomerObject? PerformingCustomer { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+}
+
+public sealed class PerformingCustomerObject
+{
+    public string DisplayName { get; set; } = null!;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }
