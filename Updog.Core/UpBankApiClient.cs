@@ -112,6 +112,32 @@ public sealed class UpBankApiClient : IDisposable
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct) ?? throw new JsonException();
     }
 
+    /// <summary>Retrieves all categories and their ancestry. This endpoint is not paginated.</summary>
+    public async Task<IReadOnlyList<CategoryResource>> GetCategoriesAsync(
+        string? filterParent = null, CancellationToken ct = default)
+    {
+        var qs = new QueryString();
+        if (filterParent != null)
+            qs = qs.Add("filter[parent]", filterParent);
+
+        using var response = await _httpClient.GetAsync("api/v1/categories" + qs, ct);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<CategoriesResponse>(cancellationToken: ct) ?? throw new JsonException();
+        return result.Data;
+    }
+
+    public async Task<PagedResource<TagResource>> GetTagsAsync(
+        int? pageSize = null, CancellationToken ct = default)
+    {
+        var qs = new QueryString();
+        if (pageSize != null)
+            qs = qs.Add("page[size]", pageSize.ToString());
+
+        using var response = await _httpClient.GetAsync("api/v1/tags" + qs, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<PagedResource<TagResource>>(cancellationToken: ct) ?? throw new JsonException();
+    }
+
     public void Dispose()
     {
         _httpClient?.Dispose();
@@ -131,6 +157,13 @@ public static class UpBankApiClientExtensions
             filterAccountType: filterAccountType,
             filterOwnershipType: filterOwnershipType,
             ct: token), ct);
+    }
+
+    public static IAsyncEnumerable<TagResource> GetAllTagsAsync(
+        this UpBankApiClient client,
+        CancellationToken ct = default)
+    {
+        return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: 100, ct: token), ct);
     }
 
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(
