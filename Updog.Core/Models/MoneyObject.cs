@@ -18,10 +18,11 @@ public static class MoneyObjectExtensions
 {
     public static string ToDisplayString(this MoneyObject @this)
     {
-        var cultureInfo = CultureInfo.GetCultures(CultureTypes.AllCultures)
-            .Where(c => !c.IsNeutralCulture)
-            .Where(c =>
+        var cultureInfo = Array.Find(CultureInfo.GetCultures(CultureTypes.AllCultures), c =>
             {
+                if (c.IsNeutralCulture)
+                    return false;
+
                 try
                 {
                     return new RegionInfo(c.Name).ISOCurrencySymbol == @this.CurrencyCode;
@@ -30,8 +31,7 @@ public static class MoneyObjectExtensions
                 {
                     return false;
                 }
-            })
-            .FirstOrDefault();
+            });
 
         if (decimal.TryParse(@this.Value, NumberStyles.Currency, cultureInfo, out var decimalValue))
             return decimalValue.ToString("C", cultureInfo);

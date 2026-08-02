@@ -18,8 +18,6 @@ public partial class Accounts
     private List<AccountResource> _2UpSavers = [];
     private AccountResource? _homeLoanAccount;
 
-    private Dictionary<string, List<AccountResource>>? _accountsByType;
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await AppState.EnsureReadyAsync();
@@ -34,8 +32,6 @@ public partial class Accounts
         try
         {
             var up = AppState.UpBankApiClient;
-
-            _accountsByType = [];
 
             await foreach (var account in up.GetAllAccountsAsync())
             {

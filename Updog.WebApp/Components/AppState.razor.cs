@@ -31,7 +31,7 @@ public sealed partial class AppState : IDisposable
 
     public async ValueTask EnsureReadyAsync()
     {
-        if (!IsReady)
+        while (!IsReady)
             await Task.Delay(50);
     }
 

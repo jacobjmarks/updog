@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Updog.WebApp.Components;
-using Updog.WebApp.Services;
 
 namespace Updog.WebApp.Pages;
 
@@ -16,8 +15,9 @@ public partial class Login
     public bool RememberMe { get; set; }
 
     private bool _loggingIn = false;
+    private bool _tokenError;
+    private string? _tokenErrorText;
     private MudForm loginForm = null!;
-    private MudTextField<string> textField = null!;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -29,18 +29,20 @@ public partial class Login
 
     public async Task OnLoginButtonClicked()
     {
-        await loginForm.Validate();
+        await loginForm.ValidateAsync();
         if (!loginForm.IsValid)
             return;
 
         _loggingIn = true;
+        _tokenError = false;
+        _tokenErrorText = null;
 
         try
         {
             if (!await AppState.LoginAsync(InputValue, RememberMe))
             {
-                textField.Error = true;
-                textField.ErrorText = "Invalid token";
+                _tokenError = true;
+                _tokenErrorText = "Invalid token";
             }
             else
             {

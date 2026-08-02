@@ -49,3 +49,4 @@ local.settings.json
 __mismatch__
 
 appsettings.Local.json
+*.gitignore*

@@ -1,4 +1,3 @@
-@using MudBlazor.Components.Chart.Models
 @using Updog.Core.Models
 
 @page "/home-loan"
@@ -101,15 +100,15 @@
             <MudPaper Class="pa-4">
                 <MudStack>
                     <MudText Typo="Typo.h6">Balance</MudText>
-                    <MudTimeSeriesChart Width="100%" TimeLabelSpacing="TimeSpan.FromDays(60)"
-                        ChartSeries="@_balanceChartSeries" ChartOptions="@_balanceChartOptions" TimeLabelFormat="MMM \'yy" />
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%"
+                        ChartSeries="@_balanceChartSeries" ChartOptions="@_balanceChartOptions" />
                 </MudStack>
             </MudPaper>
             <MudPaper Class="pa-4">
                 <MudStack>
                     <MudText Typo="Typo.h6">Interest Charged</MudText>
-                    <MudTimeSeriesChart Width="100%" TimeLabelSpacing="TimeSpan.FromDays(60)"
-                        ChartSeries="@_interestChartSeries" ChartOptions="@_interestChartOptions" TimeLabelFormat="MMM \'yy" />
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%"
+                        ChartSeries="@_interestChartSeries" ChartOptions="@_interestChartOptions" />
                 </MudStack>
             </MudPaper>
         }

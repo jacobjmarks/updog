@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MudBlazor.Components.Chart.Models;
+using MudBlazor.Charts;
 using Updog.Core;
 using Updog.Core.Models;
 using Updog.WebApp.Components;
-using Updog.WebApp.Services;
 
 namespace Updog.WebApp.Pages;
 
@@ -20,13 +19,24 @@ public partial class HomeLoan
     private string _totalDrawdown = null!;
     private string _totalInterest = null!;
     private string _totalRepayments = null!;
-    private string _totalOffset = null!;
     private bool _loading = true;
 
-    private List<TimeSeriesChartSeries> _balanceChartSeries = [];
-    private ChartOptions _balanceChartOptions = new() { YAxisFormat = "C", ShowLegend = false };
-    private List<TimeSeriesChartSeries> _interestChartSeries = [];
-    private ChartOptions _interestChartOptions = new() { YAxisFormat = "C", ShowLegend = false };
+    private List<ChartSeries<double>> _balanceChartSeries = [];
+    private readonly TimeSeriesChartOptions _balanceChartOptions = new()
+    {
+        YAxisFormat = "C",
+        ShowLegend = false,
+        TimeLabelSpacing = TimeSpan.FromDays(60),
+        TimeLabelFormat = "MMM \\'yy",
+    };
+    private List<ChartSeries<double>> _interestChartSeries = [];
+    private readonly TimeSeriesChartOptions _interestChartOptions = new()
+    {
+        YAxisFormat = "C",
+        ShowLegend = false,
+        TimeLabelSpacing = TimeSpan.FromDays(60),
+        TimeLabelFormat = "MMM \\'yy",
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -95,13 +105,13 @@ public partial class HomeLoan
                         {
                             var value = results.Count == 0
                                 ? -t.Attributes.Amount.ValueInBaseUnits
-                                : results.Last().Value + -t.Attributes.Amount.ValueInBaseUnits;
+                                : results[results.Count - 1].Value + -t.Attributes.Amount.ValueInBaseUnits;
                             results.Add((date, value));
                         }
 
                         return results;
                     })
-                    .Select(d => new TimeSeriesChartSeries.TimeValue(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
+                    .Select(d => new TimeValue<double>(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
                     .ToList(),
             });
 
@@ -120,7 +130,7 @@ public partial class HomeLoan
                         results.Add((date, value));
                         return results;
                     })
-                    .Select(d => new TimeSeriesChartSeries.TimeValue(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
+                    .Select(d => new TimeValue<double>(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
                     .ToList(),
             });
         }
