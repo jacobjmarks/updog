@@ -1,0 +1,29 @@
+@using Updog.Core.Models
+
+@page "/debug/accounts"
+
+<EnsureAuthenticated>
+    <PageTitle>Accounts | updog</PageTitle>
+
+    <DebugPageHeader Title="Accounts" CacheTimestamp="_cacheTimestamp" Loading="_loading"
+                     OnRefresh="OnRefreshButtonClicked" />
+
+    <DebugFilterPanel TItem="AccountResource" Filters="_filters" FiltersChanged="RefreshFiltered" />
+
+    <ExpandableResourceTable TItem="AccountResource" Items="_filtered" IdSelector="@(a => a.Id)" ColumnCount="6">
+        <HeaderContent>
+            <MudTh>Display Name</MudTh>
+            <MudTh>Account Type</MudTh>
+            <MudTh>Ownership Type</MudTh>
+            <MudTh>Balance</MudTh>
+            <MudTh>Created</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="item">
+            <MudTd DataLabel="Display Name">@item.Attributes.DisplayName</MudTd>
+            <MudTd DataLabel="Account Type">@item.Attributes.AccountType</MudTd>
+            <MudTd DataLabel="Ownership Type">@item.Attributes.OwnershipType</MudTd>
+            <MudTd DataLabel="Balance">@item.Attributes.Balance.ToDisplayString()</MudTd>
+            <MudTd DataLabel="Created">@item.Attributes.CreatedAt.ToLocalTime().ToString("g")</MudTd>
+        </RowTemplate>
+    </ExpandableResourceTable>
+</EnsureAuthenticated>

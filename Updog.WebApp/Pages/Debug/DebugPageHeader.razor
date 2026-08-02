@@ -1,0 +1,34 @@
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <h1>Debug &ndash; @Title</h1>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        @if (CacheTimestamp != null)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-disabled">
+                Cached @CacheTimestamp.Value.ToLocalTime().ToString("g")
+            </MudText>
+        }
+        <MudButton Disabled="@Loading" OnClick="@(() => OnRefresh.InvokeAsync())" Variant="Variant.Filled"
+                   Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh">
+            Refresh
+        </MudButton>
+    </MudStack>
+</MudStack>
+
+@if (Loading)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-4" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public DateTimeOffset? CacheTimestamp { get; set; }
+
+    [Parameter]
+    public bool Loading { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRefresh { get; set; }
+}

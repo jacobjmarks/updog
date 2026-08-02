@@ -1,0 +1,51 @@
+@typeparam TItem
+
+<MudPaper Class="pa-4 mb-4">
+    <MudGrid>
+        @foreach (var filter in Filters)
+        {
+            <MudItem xs="6" sm="6" md="4">
+                <MudSelect T="string" Label="@filter.Label" MultiSelection="true" Placeholder="Any"
+                           Clearable="@(filter.Selected.Count > 0)" SelectedValues="filter.Selected"
+                           SelectedValuesChanged="@((IReadOnlyCollection<string?>? values) => OnFilterValuesChanged(filter, values))"
+                           MultiSelectionTextFunc='@(selected => selected == null || selected.Count == 0 ? "" : $"{selected.Count} selected")'>
+                    @foreach (var option in filter.Options)
+                    {
+                        <MudSelectItem T="string" Value="@option">
+                            @if (option is null)
+                            {
+                                <i>Unset</i>
+                            }
+                            else if (option == FilterValues.NotUnset)
+                            {
+                                <i>Not unset</i>
+                            }
+                            else
+                            {
+                                @option
+                            }
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+    </MudGrid>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ResourceFilterDefinition<TItem>> Filters { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public EventCallback FiltersChanged { get; set; }
+
+    private Task OnFilterValuesChanged(ResourceFilterDefinition<TItem> filter, IReadOnlyCollection<string?>? values)
+    {
+        filter.Selected.Clear();
+        if (values != null)
+            foreach (var value in values)
+                filter.Selected.Add(value);
+
+        return FiltersChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,25 @@
+@using Updog.Core.Models
+
+@page "/debug/categories"
+
+<EnsureAuthenticated>
+    <PageTitle>Categories | updog</PageTitle>
+
+    <DebugPageHeader Title="Categories" CacheTimestamp="_cacheTimestamp" Loading="_loading"
+                     OnRefresh="OnRefreshButtonClicked" />
+
+    <DebugFilterPanel TItem="CategoryResource" Filters="_filters" FiltersChanged="RefreshFiltered" />
+
+    <ExpandableResourceTable TItem="CategoryResource" Items="_filtered" IdSelector="@(c => c.Id)" ColumnCount="4">
+        <HeaderContent>
+            <MudTh>Id</MudTh>
+            <MudTh>Name</MudTh>
+            <MudTh>Parent</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="item">
+            <MudTd DataLabel="Id">@item.Id</MudTd>
+            <MudTd DataLabel="Name">@item.Attributes.Name</MudTd>
+            <MudTd DataLabel="Parent">@item.Relationships?.Parent?.Data?.Id</MudTd>
+        </RowTemplate>
+    </ExpandableResourceTable>
+</EnsureAuthenticated>

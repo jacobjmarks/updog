@@ -43,6 +43,22 @@
                 Home Loan
             </MudNavLink>
             <MudDivider />
+            <MudNavGroup Title="Debug" Icon="@Icons.Material.Filled.BugReport"
+                Disabled="@(!AppState.UserIsLoggedIn)">
+                <MudNavLink Href="debug/transactions" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+                    Transactions
+                </MudNavLink>
+                <MudNavLink Href="debug/accounts" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+                    Accounts
+                </MudNavLink>
+                <MudNavLink Href="debug/categories" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+                    Categories
+                </MudNavLink>
+                <MudNavLink Href="debug/tags" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+                    Tags
+                </MudNavLink>
+            </MudNavGroup>
+            <MudDivider />
             <MudNavLink Href="about" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Info">
                 About
             </MudNavLink>

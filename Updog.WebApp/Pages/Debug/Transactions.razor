@@ -1,0 +1,27 @@
+@using Updog.Core.Models
+
+@page "/debug/transactions"
+
+<EnsureAuthenticated>
+    <PageTitle>Transactions | updog</PageTitle>
+
+    <DebugPageHeader Title="Transactions" CacheTimestamp="_cacheTimestamp" Loading="_loading"
+                     OnRefresh="OnRefreshButtonClicked" />
+
+    <DebugFilterPanel TItem="TransactionResource" Filters="_filters" FiltersChanged="RefreshFiltered" />
+
+    <ExpandableResourceTable TItem="TransactionResource" Items="_filtered" IdSelector="@(t => t.Id)" ColumnCount="5">
+        <HeaderContent>
+            <MudTh>Status</MudTh>
+            <MudTh>Description</MudTh>
+            <MudTh>Amount</MudTh>
+            <MudTh>Created</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="item">
+            <MudTd DataLabel="Status">@item.Attributes.Status</MudTd>
+            <MudTd DataLabel="Description">@item.Attributes.Description</MudTd>
+            <MudTd DataLabel="Amount">@item.Attributes.Amount.ToDisplayString()</MudTd>
+            <MudTd DataLabel="Created">@item.Attributes.CreatedAt.ToLocalTime().ToString("g")</MudTd>
+        </RowTemplate>
+    </ExpandableResourceTable>
+</EnsureAuthenticated>

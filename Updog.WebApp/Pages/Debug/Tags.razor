@@ -1,0 +1,25 @@
+@using Updog.Core.Models
+
+@page "/debug/tags"
+
+<EnsureAuthenticated>
+    <PageTitle>Tags | updog</PageTitle>
+
+    <DebugPageHeader Title="Tags" CacheTimestamp="_cacheTimestamp" Loading="_loading"
+                     OnRefresh="OnRefreshButtonClicked" />
+
+    <MudPaper Class="pa-4 mb-4">
+        <MudTextField @bind-Value="_search" Label="Search" Variant="Variant.Outlined" Clearable="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    </MudPaper>
+
+    <ExpandableResourceTable TItem="TagResource" Items="_all" IdSelector="@(t => t.Id)" ColumnCount="2"
+                             RowFilter="MatchesSearch">
+        <HeaderContent>
+            <MudTh>Label</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="item">
+            <MudTd DataLabel="Label">@item.Id</MudTd>
+        </RowTemplate>
+    </ExpandableResourceTable>
+</EnsureAuthenticated>

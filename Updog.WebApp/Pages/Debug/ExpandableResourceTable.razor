@@ -1,0 +1,62 @@
+@using System.Text.Json
+@typeparam TItem
+
+<MudTable Items="Items" Filter="@FilterFunc" Hover="true" Breakpoint="Breakpoint.Sm" @bind-RowsPerPage="_rowsPerPage"
+          Dense="true">
+    <HeaderContent>
+        <MudTh></MudTh>
+        @HeaderContent
+    </HeaderContent>
+    <RowTemplate Context="item">
+        <MudTd>
+            <MudIconButton Size="Size.Small" OnClick="@(() => ToggleExpanded(IdSelector(item)))"
+                           Icon="@(_expanded.Contains(IdSelector(item)) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />
+        </MudTd>
+        @RowTemplate(item)
+    </RowTemplate>
+    <ChildRowContent Context="item">
+        @if (_expanded.Contains(IdSelector(item)))
+        {
+            <MudTd colspan="@ColumnCount" Style="font-size: small;">
+                <pre style="white-space: pre-wrap;">@JsonSerializer.Serialize(item, DebugJson.Options)</pre>
+            </MudTd>
+        }
+    </ChildRowContent>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private readonly HashSet<string> _expanded = [];
+
+    // Bound (not a literal) so the user's pager selection survives re-renders triggered by row expansion.
+    private int _rowsPerPage = 25;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TItem> Items { get; set; } = [];
+
+    /// <summary>Total column count, including the expand-toggle column, used for the detail row's colspan.</summary>
+    [Parameter, EditorRequired]
+    public int ColumnCount { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<TItem, string> IdSelector { get; set; }
+
+    [Parameter]
+    public Func<TItem, bool>? RowFilter { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment HeaderContent { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment<TItem> RowTemplate { get; set; }
+
+    private Func<TItem, bool> FilterFunc => RowFilter ?? (_ => true);
+
+    private void ToggleExpanded(string id)
+    {
+        if (!_expanded.Remove(id))
+            _expanded.Add(id);
+    }
+}
