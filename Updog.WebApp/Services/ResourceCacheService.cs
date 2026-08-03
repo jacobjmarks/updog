@@ -5,8 +5,13 @@ using Updog.Core.Models;
 
 namespace Updog.WebApp.Services;
 
+public interface IResourceCacheService
+{
+    Task ClearAsync();
+}
+
 /// <summary>Gzip-compresses and caches a list of resources in local storage, to avoid re-fetching from the API.</summary>
-public sealed class ResourceCacheService<T>(LocalStorageService localStorage, string cacheKey) where T : Resource
+public sealed class ResourceCacheService<T>(LocalStorageService localStorage, string cacheKey) : IResourceCacheService where T : Resource
 {
     private readonly LocalStorageService _localStorage = localStorage;
     private readonly string _dataKey = $"{cacheKey}-cache";
@@ -75,6 +80,12 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
         }
 
         return Convert.ToBase64String(output.ToArray());
+    }
+
+    public async Task ClearAsync()
+    {
+        await _localStorage.RemoveItemAsync(_dataKey);
+        await _localStorage.RemoveItemAsync(_timestampKey);
     }
 
     private static List<T> Decompress(string base64)

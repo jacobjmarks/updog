@@ -21,9 +21,16 @@ builder.Services.AddMudServices();
 builder.Services.AddSingleton<ClipboardService>();
 builder.Services.AddSingleton<LocalStorageService>();
 builder.Services.AddSingleton<SessionStorageService>();
-builder.Services.AddSingleton(sp => new ResourceCacheService<TransactionResource>(sp.GetRequiredService<LocalStorageService>(), "transactions"));
-builder.Services.AddSingleton(sp => new ResourceCacheService<AccountResource>(sp.GetRequiredService<LocalStorageService>(), "accounts"));
-builder.Services.AddSingleton(sp => new ResourceCacheService<CategoryResource>(sp.GetRequiredService<LocalStorageService>(), "categories"));
-builder.Services.AddSingleton(sp => new ResourceCacheService<TagResource>(sp.GetRequiredService<LocalStorageService>(), "tags"));
+
+void AddSingletonCacheService<T>(string key) where T : Resource
+{
+    builder.Services.AddSingleton(sp => new ResourceCacheService<T>(sp.GetRequiredService<LocalStorageService>(), key));
+    builder.Services.AddSingleton<IResourceCacheService>(sp => sp.GetRequiredService<ResourceCacheService<T>>());
+}
+
+AddSingletonCacheService<TransactionResource>("transactions");
+AddSingletonCacheService<AccountResource>("accounts");
+AddSingletonCacheService<CategoryResource>("categories");
+AddSingletonCacheService<TagResource>("tags");
 
 await builder.Build().RunAsync();

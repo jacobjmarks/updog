@@ -19,6 +19,7 @@ public sealed partial class AppState : IDisposable
     [Inject] private SessionStorageService SessionStorageService { get; set; } = null!;
     [Inject] private LocalStorageService LocalStorageService { get; set; } = null!;
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
+    [Inject] private IEnumerable<IResourceCacheService> ResourceCaches { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -59,6 +60,7 @@ public sealed partial class AppState : IDisposable
     {
         await LocalStorageService.RemoveItemAsync("api-key");
         await SessionStorageService.RemoveItemAsync("api-key");
+        await Task.WhenAll(ResourceCaches.Select(c => c.ClearAsync()));
 
         UserIsLoggedIn = false;
         UpBankApiClient = null!;
