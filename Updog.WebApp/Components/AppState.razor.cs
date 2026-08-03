@@ -88,6 +88,7 @@ public sealed partial class AppState : IDisposable
         UserHasHomeLoanAccount = false;
         DataIsLoaded = false;
         await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageFromStorageKey);
+        await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageByAccountStorageKey);
         _cachedSource = new();
         DataSource = _cachedSource;
         StateHasChanged();
@@ -103,6 +104,7 @@ public sealed partial class AppState : IDisposable
         ct.ThrowIfCancellationRequested();
         await TransactionCache.SaveAsync(transactions, ct);
         await LocalStorageService.SetItemAsync(FetchingDataSource.CoverageFromStorageKey, transactionSince);
+        await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageByAccountStorageKey);
         _cachedSource.Transactions = transactions;
         _cachedSource.TransactionCoverageFrom = transactionSince;
 
