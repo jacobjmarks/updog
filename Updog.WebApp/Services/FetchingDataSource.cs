@@ -52,6 +52,33 @@ public sealed class FetchingDataSource(
     public Task<IReadOnlyList<TagResource>> GetTagsAsync(CancellationToken ct = default) =>
         cache.GetTagsAsync(ct);
 
+    public async Task MergeAndPersistTransactionsAsync(
+        IEnumerable<TransactionResource> fetched,
+        string? accountId,
+        CancellationToken ct)
+    {
+        var fetchedList = fetched.ToList();
+        if (fetchedList.Count == 0)
+            return;
+
+        var merged = MergeWithCache(fetchedList);
+        await transactionCache.SaveAsync(merged, ct);
+        cache.Transactions = merged;
+
+        var oldestFetched = fetchedList.Min(t => t.Attributes.CreatedAt);
+        if (accountId is null)
+        {
+            if (!cache.TransactionCoverageFrom.HasValue || oldestFetched < cache.TransactionCoverageFrom.Value)
+            {
+                cache.TransactionCoverageFrom = oldestFetched;
+                await localStorage.SetItemAsync(CoverageFromStorageKey, oldestFetched);
+            }
+            return;
+        }
+
+        await SetCoverageByAccountAsync(accountId, oldestFetched);
+    }
+
     private async Task BackfillAsync(DateTimeOffset since, DateTimeOffset untilExclusive, CancellationToken ct)
     {
         // Fetch only the uncovered gap: [since, current coverage boundary).
