@@ -121,7 +121,7 @@
                 </LoadingContent>
             </MudTable>
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="pa-4">
-                @if (HasMoreTransactions)
+                @if (NextPageLink != null)
                 {
                     <MudButton Disabled="@_loading" OnClick="OnLoadMoreButtonClicked" Color="Color.Primary"
                                Variant="Variant.Filled" FullWidth="true">

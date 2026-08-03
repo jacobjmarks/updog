@@ -40,7 +40,8 @@ public partial class HomeLoan
         _loading = true;
         try
         {
-            var accounts = await AppState.DataSource.GetAccountsAsync(ct);
+            var up = AppState.UpBankApiClient;
+            var accounts = (await up.GetAccountsAsync(pageSize: 100, ct: ct)).Data;
 
             var homeLoanAccount = accounts.FirstOrDefault(a => a.Attributes.AccountType == "HOME_LOAN");
             if (homeLoanAccount == null)
@@ -50,7 +51,7 @@ public partial class HomeLoan
             }
             _homeLoanAccount = homeLoanAccount;
 
-            _homeLoanTransactions = (await AppState.DataSource.GetTransactionsAsync(accountId: homeLoanAccount.Id, ct: ct)).ToList();
+            _homeLoanTransactions = await up.GetAllTransactionsByAccountAsync(homeLoanAccount.Id, ct: ct).ToListAsync(ct);
             _homeLoanTransactions.Reverse();
 
             var totalDrawdown = _homeLoanTransactions
