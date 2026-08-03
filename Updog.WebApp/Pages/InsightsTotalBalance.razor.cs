@@ -49,13 +49,7 @@ public partial class InsightsTotalBalance
             var up = AppState.UpBankApiClient;
             var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
 
-            var accounts = new List<AccountResource>();
-            await foreach (var account in up.GetAllAccountsAsync(ct: ct))
-            {
-                ct.ThrowIfCancellationRequested();
-                accounts.Add(account);
-            }
-            ct.ThrowIfCancellationRequested();
+            var accounts = await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
             var homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
             var relevantAccounts = accounts.Where(a => a.Id != homeLoanAccountId).ToList();
 
@@ -64,16 +58,10 @@ public partial class InsightsTotalBalance
             // Fetched through to now (not `until`): reconstructing the balance at any point in the
             // past means walking backwards from the current known balance, so every transaction
             // between the window and today is needed even when the window itself ends earlier.
-            var transactions = new List<TransactionResource>();
             var source = since.HasValue
                 ? up.GetAllTransactionsAsync(since.Value, ct: ct)
                 : up.GetAllTransactionsAsync(ct: ct);
-            await foreach (var transaction in source)
-            {
-                ct.ThrowIfCancellationRequested();
-                transactions.Add(transaction);
-            }
-            ct.ThrowIfCancellationRequested();
+            var transactions = await source.ToListAsync(ct);
 
             var relevantTransactions = transactions.Where(t => !t.IsInternal(homeLoanAccountId)).ToList();
 

@@ -51,12 +51,7 @@ public partial class HomeLoan
             }
             _homeLoanAccount = homeLoanAccount;
 
-            await foreach (var transaction in up.GetAllTransactionsByAccountAsync(homeLoanAccount.Id, ct: ct))
-            {
-                ct.ThrowIfCancellationRequested();
-                _homeLoanTransactions.Add(transaction);
-            }
-            ct.ThrowIfCancellationRequested();
+            _homeLoanTransactions = await up.GetAllTransactionsByAccountAsync(homeLoanAccount.Id, ct: ct).ToListAsync(ct);
             _homeLoanTransactions.Reverse();
 
             var totalDrawdown = _homeLoanTransactions

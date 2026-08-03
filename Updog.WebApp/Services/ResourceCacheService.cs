@@ -44,12 +44,7 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
 
     public async Task<List<T>> RefreshAsync(Func<CancellationToken, IAsyncEnumerable<T>> fetch, CancellationToken ct = default)
     {
-        var items = new List<T>();
-        await foreach (var item in fetch(ct))
-        {
-            ct.ThrowIfCancellationRequested();
-            items.Add(item);
-        }
+        var items = await fetch(ct).ToListAsync(ct);
 
         ct.ThrowIfCancellationRequested();
 

@@ -56,13 +56,7 @@ public partial class Transactions
         try
         {
             var client = AppState.UpBankApiClient;
-            var accounts = new List<AccountResource>();
-            await foreach (var account in client.GetAllAccountsAsync(ct: ct))
-            {
-                ct.ThrowIfCancellationRequested();
-                accounts.Add(account);
-            }
-            ct.ThrowIfCancellationRequested();
+            var accounts = await client.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
             _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
 
             _all = forceRefresh

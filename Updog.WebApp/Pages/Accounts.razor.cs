@@ -20,9 +20,8 @@ public partial class Accounts
         {
             var up = AppState.UpBankApiClient;
 
-            await foreach (var account in up.GetAllAccountsAsync(ct: ct))
+            foreach (var account in await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
             {
-                ct.ThrowIfCancellationRequested();
                 if (account.Attributes.AccountType == "TRANSACTIONAL")
                 {
                     if (account.Attributes.OwnershipType == "JOINT")
@@ -42,8 +41,6 @@ public partial class Accounts
                     _homeLoanAccount = account;
                 }
             }
-
-            ct.ThrowIfCancellationRequested();
         }
         finally
         {

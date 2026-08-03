@@ -55,14 +55,7 @@ public partial class Transactions
     private async Task GetAccountsAsync(CancellationToken ct = default)
     {
         var up = AppState.UpBankApiClient;
-        var accounts = new List<AccountResource>();
-        await foreach (var account in up.GetAllAccountsAsync(ct: ct))
-        {
-            ct.ThrowIfCancellationRequested();
-            accounts.Add(account);
-        }
-        ct.ThrowIfCancellationRequested();
-        _accounts = accounts;
+        _accounts = await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
         StateHasChanged();
     }
 
