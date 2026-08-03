@@ -61,15 +61,15 @@
             _expanded.Add(id);
     }
 
-    private static readonly JsonSerializerOptions PrettyPrintOptions = new() { WriteIndented = true };
+    private readonly JsonSerializerOptions _prettyPrintOptions = new() { WriteIndented = true };
 
     // Reformats for display only; the stored RawJson itself stays exactly as the API returned it.
-    private static string? PrettyPrint(string? rawJson)
+    private string? PrettyPrint(string? rawJson)
     {
         if (string.IsNullOrEmpty(rawJson))
             return rawJson;
 
         using var document = JsonDocument.Parse(rawJson);
-        return JsonSerializer.Serialize(document.RootElement, PrettyPrintOptions);
+        return JsonSerializer.Serialize(document.RootElement, _prettyPrintOptions);
     }
 }
