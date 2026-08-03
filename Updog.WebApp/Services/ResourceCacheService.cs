@@ -1,10 +1,12 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Updog.Core;
+using Updog.Core.Models;
 
 namespace Updog.WebApp.Services;
 
 /// <summary>Gzip-compresses and caches a list of resources in local storage, to avoid re-fetching from the API.</summary>
-public sealed class ResourceCacheService<T>(LocalStorageService localStorage, string cacheKey)
+public sealed class ResourceCacheService<T>(LocalStorageService localStorage, string cacheKey) where T : Resource
 {
     private readonly LocalStorageService _localStorage = localStorage;
     private readonly string _dataKey = $"{cacheKey}-cache";
@@ -49,11 +51,22 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
 
     private static string Compress(List<T> items)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(items);
-
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal))
-            gzip.Write(json);
+        using (var writer = new Utf8JsonWriter(gzip))
+        {
+            writer.WriteStartArray();
+            foreach (var item in items)
+            {
+                // Write the API's original raw JSON verbatim rather than re-serializing the DTO, so it
+                // survives the cache round-trip (RawJson is otherwise excluded from normal serialization).
+                if (item.RawJson is { } rawJson)
+                    writer.WriteRawValue(rawJson, skipInputValidation: true);
+                else
+                    JsonSerializer.Serialize(writer, item);
+            }
+            writer.WriteEndArray();
+        }
 
         return Convert.ToBase64String(output.ToArray());
     }
@@ -67,6 +80,6 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
         using var output = new MemoryStream();
         gzip.CopyTo(output);
 
-        return JsonSerializer.Deserialize<List<T>>(output.ToArray()) ?? [];
+        return JsonSerializer.Deserialize<List<T>>(output.ToArray(), UpBankApiClient.JsonOptions) ?? [];
     }
 }

@@ -1,12 +1,5 @@
 namespace Updog.WebApp.Pages.Debug;
 
-/// <summary>Shared JSON serializer options for the debug pages' raw-JSON detail views (non-generic to
-/// avoid a separate static instance per closed generic type).</summary>
-public static class DebugJson
-{
-    public static readonly System.Text.Json.JsonSerializerOptions Options = new() { WriteIndented = true };
-}
-
 /// <summary>
 /// Defines a multi-select filter over a collection of <typeparamref name="T"/>, keyed by nullable string
 /// values extracted via <see cref="ValueSelector"/>. A real <c>null</c> value is used as the sentinel for

@@ -9,6 +9,18 @@ namespace Updog.Core;
 
 public sealed class UpBankApiClient : IDisposable
 {
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters =
+        {
+            new RawJsonCapturingConverter<AccountResource>(),
+            new RawJsonCapturingConverter<TransactionResource>(),
+            new RawJsonCapturingConverter<CategoryResource>(),
+            new RawJsonCapturingConverter<TagResource>(),
+        },
+    };
+
     internal readonly HttpClient _httpClient = new();
 
     public UpBankApiClient(string apiKey)
@@ -45,7 +57,7 @@ public sealed class UpBankApiClient : IDisposable
 
         using var response = await _httpClient.GetAsync("api/v1/accounts" + qs, ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<PagedResource<AccountResource>>(cancellationToken: ct) ?? throw new JsonException();
+        return await response.Content.ReadFromJsonAsync<PagedResource<AccountResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     public async Task<PagedResource<TransactionResource>> GetTransactionsAsync(
@@ -73,7 +85,7 @@ public sealed class UpBankApiClient : IDisposable
 
         using var response = await _httpClient.GetAsync("api/v1/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(cancellationToken: ct) ?? throw new JsonException();
+        return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     public async Task<PagedResource<TransactionResource>> GetTransactionsByAccountAsync(
@@ -102,14 +114,14 @@ public sealed class UpBankApiClient : IDisposable
 
         using var response = await _httpClient.GetAsync($"api/v1/accounts/{accountId}/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(cancellationToken: ct) ?? throw new JsonException();
+        return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     public async Task<T> GetAsync<T>(string url, CancellationToken ct = default)
     {
         using var response = await _httpClient.GetAsync(url, ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct) ?? throw new JsonException();
+        return await response.Content.ReadFromJsonAsync<T>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     /// <summary>Retrieves all categories and their ancestry. This endpoint is not paginated.</summary>
@@ -122,7 +134,7 @@ public sealed class UpBankApiClient : IDisposable
 
         using var response = await _httpClient.GetAsync("api/v1/categories" + qs, ct);
         response.EnsureSuccessStatusCode();
-        var result = await response.Content.ReadFromJsonAsync<CategoriesResponse>(cancellationToken: ct) ?? throw new JsonException();
+        var result = await response.Content.ReadFromJsonAsync<CategoriesResponse>(JsonOptions, ct) ?? throw new JsonException();
         return result.Data;
     }
 
@@ -135,7 +147,7 @@ public sealed class UpBankApiClient : IDisposable
 
         using var response = await _httpClient.GetAsync("api/v1/tags" + qs, ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<PagedResource<TagResource>>(cancellationToken: ct) ?? throw new JsonException();
+        return await response.Content.ReadFromJsonAsync<PagedResource<TagResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     public void Dispose()
@@ -223,7 +235,7 @@ public static class UpBankApiClientExtensions
             using var response = await client._httpClient.GetAsync(nextPageUrl, ct);
             response.EnsureSuccessStatusCode();
 
-            currentPage = await response.Content.ReadFromJsonAsync<PagedResource<T>>(cancellationToken: ct) ?? throw new JsonException();
+            currentPage = await response.Content.ReadFromJsonAsync<PagedResource<T>>(UpBankApiClient.JsonOptions, ct) ?? throw new JsonException();
             foreach (var resource in currentPage.Data)
             {
                 ct.ThrowIfCancellationRequested();

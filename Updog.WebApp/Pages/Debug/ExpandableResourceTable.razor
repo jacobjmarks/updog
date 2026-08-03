@@ -1,5 +1,6 @@
 @using System.Text.Json
-@typeparam TItem
+@using Updog.Core.Models
+@typeparam TItem where TItem : Resource
 
 <MudTable Items="Items" Filter="@FilterFunc" Hover="true" Breakpoint="Breakpoint.Sm" @bind-RowsPerPage="_rowsPerPage"
           Dense="true">
@@ -18,7 +19,7 @@
         @if (_expanded.Contains(IdSelector(item)))
         {
             <MudTd colspan="@ColumnCount" Style="font-size: small;">
-                <pre style="white-space: pre-wrap;">@JsonSerializer.Serialize(item, DebugJson.Options)</pre>
+                <pre style="white-space: pre-wrap;">@PrettyPrint(item.RawJson)</pre>
             </MudTd>
         }
     </ChildRowContent>
@@ -58,5 +59,17 @@
     {
         if (!_expanded.Remove(id))
             _expanded.Add(id);
+    }
+
+    private static readonly JsonSerializerOptions PrettyPrintOptions = new() { WriteIndented = true };
+
+    // Reformats for display only; the stored RawJson itself stays exactly as the API returned it.
+    private static string? PrettyPrint(string? rawJson)
+    {
+        if (string.IsNullOrEmpty(rawJson))
+            return rawJson;
+
+        using var document = JsonDocument.Parse(rawJson);
+        return JsonSerializer.Serialize(document.RootElement, PrettyPrintOptions);
     }
 }
