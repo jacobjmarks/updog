@@ -8,9 +8,6 @@ namespace Updog.WebApp.Pages.Debug;
 
 public partial class Tags
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] private ResourceCacheService<TagResource> CacheService { get; set; } = null!;
 
     private List<TagResource> _all = [];
@@ -18,13 +15,14 @@ public partial class Tags
     private DateTimeOffset? _cacheTimestamp;
     private string? _search;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
-        await LoadAsync();
+        await LoadAsync(ct);
     }
 
-    private async Task LoadAsync(bool forceRefresh = false)
+    private async Task LoadAsync(CancellationToken ct, bool forceRefresh = false)
     {
+        ct.ThrowIfCancellationRequested();
         _loading = true;
         StateHasChanged();
 
@@ -32,8 +30,10 @@ public partial class Tags
         {
             var client = AppState.UpBankApiClient;
             _all = forceRefresh
-                ? await CacheService.RefreshAsync(ct => client.GetAllTagsAsync(ct: ct))
-                : await CacheService.GetOrRefreshAsync(ct => client.GetAllTagsAsync(ct: ct));
+                ? await CacheService.RefreshAsync(token => client.GetAllTagsAsync(ct: token), ct)
+                : await CacheService.GetOrRefreshAsync(token => client.GetAllTagsAsync(ct: token), ct);
+
+            ct.ThrowIfCancellationRequested();
 
             _cacheTimestamp = await CacheService.GetCacheTimestampAsync();
         }
@@ -46,5 +46,18 @@ public partial class Tags
     private bool MatchesSearch(TagResource tag)
         => string.IsNullOrEmpty(_search) || tag.Id.Contains(_search, StringComparison.OrdinalIgnoreCase);
 
-    private Task OnRefreshButtonClicked() => LoadAsync(forceRefresh: true);
+    private async Task OnRefreshButtonClicked()
+    {
+        if (DisposalToken.IsCancellationRequested)
+            return;
+
+        try
+        {
+            await LoadAsync(DisposalToken, forceRefresh: true);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during refresh.
+        }
+    }
 }

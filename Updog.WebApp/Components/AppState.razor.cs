@@ -39,9 +39,11 @@ public sealed partial class AppState : IDisposable
 
     public Task EnsureReadyAsync() => _ready.Task;
 
-    public async Task<bool> LoginAsync(string apiKey, bool rememberMe)
+    public Task EnsureReadyAsync(CancellationToken ct) => _ready.Task.WaitAsync(ct);
+
+    public async Task<bool> LoginAsync(string apiKey, bool rememberMe, CancellationToken ct = default)
     {
-        if (!await UpBankApiClient.PingAsync(apiKey))
+        if (!await UpBankApiClient.PingAsync(apiKey, ct))
             return false;
 
         if (rememberMe)
@@ -49,7 +51,7 @@ public sealed partial class AppState : IDisposable
         else
             await SessionStorageService.SetItemAsync("api-key", apiKey);
 
-        await LoginInternalAsync(apiKey);
+        await LoginInternalAsync(apiKey, ct);
         return true;
     }
 
@@ -66,11 +68,11 @@ public sealed partial class AppState : IDisposable
         NavigationManager.NavigateTo("login");
     }
 
-    private async Task LoginInternalAsync(string apiKey)
+    private async Task LoginInternalAsync(string apiKey, CancellationToken ct = default)
     {
         UserIsLoggedIn = true;
         UpBankApiClient = new(apiKey);
-        UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: "HOME_LOAN")).Data.Any();
+        UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: "HOME_LOAN", ct: ct)).Data.Any();
         StateHasChanged();
     }
 

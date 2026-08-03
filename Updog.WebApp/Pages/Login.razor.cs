@@ -4,8 +4,11 @@ using Updog.WebApp.Components;
 
 namespace Updog.WebApp.Pages;
 
-public partial class Login
+public sealed partial class Login : IDisposable
 {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private bool _disposed;
+
     [CascadingParameter]
     public AppState AppState { get; set; } = null!;
 
@@ -21,7 +24,15 @@ public partial class Login
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await AppState.EnsureReadyAsync();
+        try
+        {
+            await AppState.EnsureReadyAsync(_disposeCts.Token);
+        }
+        catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+        {
+            // Expected when component is disposed during readiness check.
+            return;
+        }
 
         if (AppState.UserIsLoggedIn && firstRender)
             NavigationManager.NavigateTo("");
@@ -39,7 +50,7 @@ public partial class Login
 
         try
         {
-            if (!await AppState.LoginAsync(InputValue, RememberMe))
+            if (!await AppState.LoginAsync(InputValue, RememberMe, _disposeCts.Token))
             {
                 _tokenError = true;
                 _tokenErrorText = "Invalid token";
@@ -49,9 +60,24 @@ public partial class Login
                 NavigationManager.NavigateTo("");
             }
         }
+        catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+        {
+            // Expected when component is disposed during login.
+        }
         finally
         {
             _loggingIn = false;
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

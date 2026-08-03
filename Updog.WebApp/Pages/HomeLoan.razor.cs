@@ -35,13 +35,13 @@ public partial class HomeLoan
         TimeLabelFormat = "MMM \\'yy",
     };
 
-    protected override async Task OnAuthenticatedInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
         _loading = true;
         try
         {
             var up = AppState.UpBankApiClient;
-            var accounts = (await up.GetAccountsAsync(pageSize: 100)).Data;
+            var accounts = (await up.GetAccountsAsync(pageSize: 100, ct: ct)).Data;
 
             var homeLoanAccount = accounts.FirstOrDefault(a => a.Attributes.AccountType == "HOME_LOAN");
             if (homeLoanAccount == null)
@@ -51,10 +51,12 @@ public partial class HomeLoan
             }
             _homeLoanAccount = homeLoanAccount;
 
-            await foreach (var transaction in up.GetAllTransactionsByAccountAsync(homeLoanAccount.Id))
+            await foreach (var transaction in up.GetAllTransactionsByAccountAsync(homeLoanAccount.Id, ct: ct))
             {
+                ct.ThrowIfCancellationRequested();
                 _homeLoanTransactions.Add(transaction);
             }
+            ct.ThrowIfCancellationRequested();
             _homeLoanTransactions.Reverse();
 
             var totalDrawdown = _homeLoanTransactions
@@ -72,6 +74,8 @@ public partial class HomeLoan
                 .Where(t => t.Attributes.TransactionType == "Interest")
                 .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
             _totalInterest = totalInterest.ToString("C");
+
+            ct.ThrowIfCancellationRequested();
 
             // Chart: Balance
             _balanceChartSeries.Add(new()

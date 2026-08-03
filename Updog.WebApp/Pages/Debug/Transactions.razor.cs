@@ -8,9 +8,6 @@ namespace Updog.WebApp.Pages.Debug;
 
 public partial class Transactions
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] private ResourceCacheService<TransactionResource> CacheService { get; set; } = null!;
 
     private readonly List<ResourceFilterDefinition<TransactionResource>> _filters = [];
@@ -24,7 +21,7 @@ public partial class Transactions
 
     private static readonly InsightsTimeframePreset[] TimeframePresets = Enum.GetValues<InsightsTimeframePreset>();
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
         _filters.Add(new("Status", t => FilterValues.Single(t.Attributes.Status)));
         _filters.Add(new("Description", t => FilterValues.Single(t.Attributes.Description)));
@@ -47,27 +44,36 @@ public partial class Transactions
             helpText: "Updog's consideration of whether a transaction should not be considered as money which has been either " +
                 "gained or lost. For example, this includes transfers between Transaction accounts and Savers."));
 
-        await LoadAsync();
+        await LoadAsync(ct);
     }
 
-    private async Task LoadAsync(bool forceRefresh = false)
+    private async Task LoadAsync(CancellationToken ct, bool forceRefresh = false)
     {
+        ct.ThrowIfCancellationRequested();
         _loading = true;
         StateHasChanged();
 
         try
         {
             var client = AppState.UpBankApiClient;
-            var accounts = await client.GetAllAccountsAsync().ToListAsync();
+            var accounts = new List<AccountResource>();
+            await foreach (var account in client.GetAllAccountsAsync(ct: ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                accounts.Add(account);
+            }
+            ct.ThrowIfCancellationRequested();
             _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
 
             _all = forceRefresh
-                ? await CacheService.RefreshAsync(ct => client.GetAllTransactionsAsync(ct: ct))
-                : await CacheService.GetOrRefreshAsync(ct => client.GetAllTransactionsAsync(ct: ct));
+                ? await CacheService.RefreshAsync(token => client.GetAllTransactionsAsync(ct: token), ct)
+                : await CacheService.GetOrRefreshAsync(token => client.GetAllTransactionsAsync(ct: token), ct);
+
+            ct.ThrowIfCancellationRequested();
 
             _cacheTimestamp = await CacheService.GetCacheTimestampAsync();
 
-            RefreshFiltered();
+            RefreshFiltered(ct);
         }
         finally
         {
@@ -83,13 +89,27 @@ public partial class Transactions
 
     private void RefreshFiltered()
     {
-        var scoped = ScopeToTimeframe(_all);
+        RefreshFiltered(DisposalToken);
+    }
+
+    private void RefreshFiltered(CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return;
+
+        var scoped = ScopeToTimeframe(_all, ct);
+        if (ct.IsCancellationRequested)
+            return;
+
         ResourceFilters.RefreshOptions(_filters, scoped);
+        if (ct.IsCancellationRequested)
+            return;
+
         _filtered = ResourceFilters.Apply(scoped, _filters);
     }
 
     // Returns _all as-is (no copy) when there's no timeframe to scope by.
-    private IReadOnlyList<TransactionResource> ScopeToTimeframe(IReadOnlyList<TransactionResource> transactions)
+    private IReadOnlyList<TransactionResource> ScopeToTimeframe(IReadOnlyList<TransactionResource> transactions, CancellationToken ct)
     {
         if (_timeframe is not { } preset)
             return transactions;
@@ -97,10 +117,24 @@ public partial class Transactions
         var (since, until) = InsightsTimeframe.ResolveWindow(preset);
         return transactions.Where(t =>
         {
+            ct.ThrowIfCancellationRequested();
             var day = t.Attributes.SettledAt ?? t.Attributes.CreatedAt;
             return (!since.HasValue || day >= since.Value) && (!until.HasValue || day <= until.Value);
         }).ToList();
     }
 
-    private Task OnRefreshButtonClicked() => LoadAsync(forceRefresh: true);
+    private async Task OnRefreshButtonClicked()
+    {
+        if (DisposalToken.IsCancellationRequested)
+            return;
+
+        try
+        {
+            await LoadAsync(DisposalToken, forceRefresh: true);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during refresh.
+        }
+    }
 }

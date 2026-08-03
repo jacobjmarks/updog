@@ -15,7 +15,7 @@ public partial class InsightsTotalBalance
     private List<ChartSeries<double>> _balanceChartSeries = [];
     private readonly TimeSeriesChartOptions _balanceChartOptions = new() { YAxisFormat = "C0", ShowLegend = false };
 
-    protected override Task OnAuthenticatedInitializedAsync() => LoadAsync();
+    protected override Task OnAuthenticatedInitializedAsync(CancellationToken ct) => LoadAsync(ct);
 
     private async Task OnPresetChanged(InsightsTimeframePreset preset)
     {
@@ -25,13 +25,23 @@ public partial class InsightsTotalBalance
 
     private async Task ReloadAsync()
     {
-        _loading = true;
-        StateHasChanged();
-        await LoadAsync();
-        StateHasChanged();
+        try
+        {
+            if (DisposalToken.IsCancellationRequested)
+                return;
+
+            _loading = true;
+            StateHasChanged();
+            await LoadAsync(DisposalToken);
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during timeframe reload.
+        }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(CancellationToken ct)
     {
         _loading = true;
         try
@@ -39,7 +49,13 @@ public partial class InsightsTotalBalance
             var up = AppState.UpBankApiClient;
             var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
 
-            var accounts = await up.GetAllAccountsAsync().ToListAsync();
+            var accounts = new List<AccountResource>();
+            await foreach (var account in up.GetAllAccountsAsync(ct: ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                accounts.Add(account);
+            }
+            ct.ThrowIfCancellationRequested();
             var homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
             var relevantAccounts = accounts.Where(a => a.Id != homeLoanAccountId).ToList();
 
@@ -48,9 +64,16 @@ public partial class InsightsTotalBalance
             // Fetched through to now (not `until`): reconstructing the balance at any point in the
             // past means walking backwards from the current known balance, so every transaction
             // between the window and today is needed even when the window itself ends earlier.
-            var transactions = since.HasValue
-                ? await up.GetAllTransactionsAsync(since.Value).ToListAsync()
-                : await up.GetAllTransactionsAsync().ToListAsync();
+            var transactions = new List<TransactionResource>();
+            var source = since.HasValue
+                ? up.GetAllTransactionsAsync(since.Value, ct: ct)
+                : up.GetAllTransactionsAsync(ct: ct);
+            await foreach (var transaction in source)
+            {
+                ct.ThrowIfCancellationRequested();
+                transactions.Add(transaction);
+            }
+            ct.ThrowIfCancellationRequested();
 
             var relevantTransactions = transactions.Where(t => !t.IsInternal(homeLoanAccountId)).ToList();
 
@@ -66,7 +89,7 @@ public partial class InsightsTotalBalance
             var windowedTransactions = relevantTransactions.Where(t => InWindow(TransactionDay(t)));
             _inOut = ComputeInOut(windowedTransactions);
 
-            var series = ComputeBalanceSeries(relevantTransactions, currentTotalCents, startDay, today);
+            var series = ComputeBalanceSeries(relevantTransactions, currentTotalCents, startDay, today, ct);
             var points = series.Where(p => InWindow(p.Day)).ToList();
 
             _balanceChartSeries =
@@ -134,7 +157,7 @@ public partial class InsightsTotalBalance
     /// are present in the full history, so they net out at the total level).
     /// </summary>
     public static IReadOnlyList<BalancePoint> ComputeBalanceSeries(
-        IEnumerable<TransactionResource> scopedTransactions, long currentTotalCents, DateOnly startDay, DateOnly anchorDay)
+        IEnumerable<TransactionResource> scopedTransactions, long currentTotalCents, DateOnly startDay, DateOnly anchorDay, CancellationToken ct = default)
     {
         if (anchorDay < startDay)
             return [];
@@ -147,6 +170,7 @@ public partial class InsightsTotalBalance
         var running = currentTotalCents;
         for (var day = anchorDay; day >= startDay; day = day.AddDays(-1))
         {
+            ct.ThrowIfCancellationRequested();
             descending.Add(new BalancePoint(day, running / 100m));
 
             // Step back one day: removing this day's movements yields the previous day's closing balance.

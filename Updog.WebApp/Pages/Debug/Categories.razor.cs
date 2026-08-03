@@ -9,9 +9,6 @@ namespace Updog.WebApp.Pages.Debug;
 
 public partial class Categories
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] private ResourceCacheService<CategoryResource> CacheService { get; set; } = null!;
 
     private readonly List<ResourceFilterDefinition<CategoryResource>> _filters = [];
@@ -21,16 +18,17 @@ public partial class Categories
     private bool _loading = true;
     private DateTimeOffset? _cacheTimestamp;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
         _filters.Add(new("Name", c => FilterValues.Single(c.Attributes.Name)));
         _filters.Add(new("Parent Category", c => FilterValues.Single(c.Relationships?.Parent?.Data?.Id)));
 
-        await LoadAsync();
+        await LoadAsync(ct);
     }
 
-    private async Task LoadAsync(bool forceRefresh = false)
+    private async Task LoadAsync(CancellationToken ct, bool forceRefresh = false)
     {
+        ct.ThrowIfCancellationRequested();
         _loading = true;
         StateHasChanged();
 
@@ -38,12 +36,15 @@ public partial class Categories
         {
             var client = AppState.UpBankApiClient;
             _all = forceRefresh
-                ? await CacheService.RefreshAsync(ct => GetAllCategoriesAsync(client, ct))
-                : await CacheService.GetOrRefreshAsync(ct => GetAllCategoriesAsync(client, ct));
+                ? await CacheService.RefreshAsync(token => GetAllCategoriesAsync(client, token), ct)
+                : await CacheService.GetOrRefreshAsync(token => GetAllCategoriesAsync(client, token), ct);
+
+            ct.ThrowIfCancellationRequested();
 
             _cacheTimestamp = await CacheService.GetCacheTimestampAsync();
 
             ResourceFilters.RefreshOptions(_filters, _all);
+            ct.ThrowIfCancellationRequested();
             RefreshFiltered();
         }
         finally
@@ -57,7 +58,10 @@ public partial class Categories
         UpBankApiClient client, [EnumeratorCancellation] CancellationToken ct)
     {
         foreach (var category in await client.GetCategoriesAsync(ct: ct))
+        {
+            ct.ThrowIfCancellationRequested();
             yield return category;
+        }
     }
 
     private void RefreshFiltered()
@@ -65,5 +69,18 @@ public partial class Categories
         _filtered = ResourceFilters.Apply(_all, _filters);
     }
 
-    private Task OnRefreshButtonClicked() => LoadAsync(forceRefresh: true);
+    private async Task OnRefreshButtonClicked()
+    {
+        if (DisposalToken.IsCancellationRequested)
+            return;
+
+        try
+        {
+            await LoadAsync(DisposalToken, forceRefresh: true);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during refresh.
+        }
+    }
 }

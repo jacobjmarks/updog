@@ -13,15 +13,16 @@ public partial class Accounts
     private List<AccountResource> _2UpSavers = [];
     private AccountResource? _homeLoanAccount;
 
-    protected override async Task OnAuthenticatedInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
         _loading = true;
         try
         {
             var up = AppState.UpBankApiClient;
 
-            await foreach (var account in up.GetAllAccountsAsync())
+            await foreach (var account in up.GetAllAccountsAsync(ct: ct))
             {
+                ct.ThrowIfCancellationRequested();
                 if (account.Attributes.AccountType == "TRANSACTIONAL")
                 {
                     if (account.Attributes.OwnershipType == "JOINT")
@@ -41,6 +42,8 @@ public partial class Accounts
                     _homeLoanAccount = account;
                 }
             }
+
+            ct.ThrowIfCancellationRequested();
         }
         finally
         {

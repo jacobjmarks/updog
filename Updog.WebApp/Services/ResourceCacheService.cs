@@ -41,9 +41,15 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
     {
         var items = new List<T>();
         await foreach (var item in fetch(ct))
+        {
+            ct.ThrowIfCancellationRequested();
             items.Add(item);
+        }
+
+        ct.ThrowIfCancellationRequested();
 
         await _localStorage.SetItemAsync(_dataKey, Compress(items));
+        ct.ThrowIfCancellationRequested();
         await _localStorage.SetItemAsync(_timestampKey, DateTimeOffset.UtcNow);
 
         return items;

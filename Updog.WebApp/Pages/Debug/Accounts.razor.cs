@@ -8,9 +8,6 @@ namespace Updog.WebApp.Pages.Debug;
 
 public partial class Accounts
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] private ResourceCacheService<AccountResource> CacheService { get; set; } = null!;
 
     private readonly List<ResourceFilterDefinition<AccountResource>> _filters = [];
@@ -20,18 +17,19 @@ public partial class Accounts
     private bool _loading = true;
     private DateTimeOffset? _cacheTimestamp;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
         _filters.Add(new("Display Name", a => FilterValues.Single(a.Attributes.DisplayName)));
         _filters.Add(new("Account Type", a => FilterValues.Single(a.Attributes.AccountType)));
         _filters.Add(new("Ownership Type", a => FilterValues.Single(a.Attributes.OwnershipType)));
         _filters.Add(new("Balance Currency", a => FilterValues.Single(a.Attributes.Balance.CurrencyCode)));
 
-        await LoadAsync();
+        await LoadAsync(ct);
     }
 
-    private async Task LoadAsync(bool forceRefresh = false)
+    private async Task LoadAsync(CancellationToken ct, bool forceRefresh = false)
     {
+        ct.ThrowIfCancellationRequested();
         _loading = true;
         StateHasChanged();
 
@@ -39,12 +37,15 @@ public partial class Accounts
         {
             var client = AppState.UpBankApiClient;
             _all = forceRefresh
-                ? await CacheService.RefreshAsync(ct => client.GetAllAccountsAsync(ct: ct))
-                : await CacheService.GetOrRefreshAsync(ct => client.GetAllAccountsAsync(ct: ct));
+                ? await CacheService.RefreshAsync(token => client.GetAllAccountsAsync(ct: token), ct)
+                : await CacheService.GetOrRefreshAsync(token => client.GetAllAccountsAsync(ct: token), ct);
+
+            ct.ThrowIfCancellationRequested();
 
             _cacheTimestamp = await CacheService.GetCacheTimestampAsync();
 
             ResourceFilters.RefreshOptions(_filters, _all);
+            ct.ThrowIfCancellationRequested();
             RefreshFiltered();
         }
         finally
@@ -58,5 +59,18 @@ public partial class Accounts
         _filtered = ResourceFilters.Apply(_all, _filters);
     }
 
-    private Task OnRefreshButtonClicked() => LoadAsync(forceRefresh: true);
+    private async Task OnRefreshButtonClicked()
+    {
+        if (DisposalToken.IsCancellationRequested)
+            return;
+
+        try
+        {
+            await LoadAsync(DisposalToken, forceRefresh: true);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during refresh.
+        }
+    }
 }

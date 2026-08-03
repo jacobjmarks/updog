@@ -33,24 +33,35 @@ public partial class Transactions
     }
     private int _resultsPerPage = 50;
 
-    protected override async Task OnAuthenticatedInitializedAsync()
+    protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
-        await GetAccountsAsync();
-        await GetFirstPageAsync();
+        await GetAccountsAsync(ct);
+        await GetFirstPageAsync(ct);
     }
 
     private async Task OnAccountFilterChanged(string? account)
     {
-        FilterByAccountId = account;
-        await GetFirstPageAsync();
+        try
+        {
+            FilterByAccountId = account;
+            await GetFirstPageAsync(DisposalToken);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during account filter reload.
+        }
     }
 
-    private async Task GetAccountsAsync()
+    private async Task GetAccountsAsync(CancellationToken ct = default)
     {
         var up = AppState.UpBankApiClient;
         var accounts = new List<AccountResource>();
-        await foreach (var account in up.GetAllAccountsAsync())
+        await foreach (var account in up.GetAllAccountsAsync(ct: ct))
+        {
+            ct.ThrowIfCancellationRequested();
             accounts.Add(account);
+        }
+        ct.ThrowIfCancellationRequested();
         _accounts = accounts;
         StateHasChanged();
     }
@@ -79,6 +90,7 @@ public partial class Transactions
             PrevPageLink = page.Links.Prev;
             NextPageLink = page.Links.Next;
 
+            ct.ThrowIfCancellationRequested();
             _transactions = page.Data.ToList();
         }
         finally
@@ -96,12 +108,17 @@ public partial class Transactions
         try
         {
             var up = AppState.UpBankApiClient;
-            var page = await up.GetAsync<PagedResource<TransactionResource>>(NextPageLink);
+            var page = await up.GetAsync<PagedResource<TransactionResource>>(NextPageLink, DisposalToken);
 
             PrevPageLink = page.Links.Prev;
             NextPageLink = page.Links.Next;
 
+            DisposalToken.ThrowIfCancellationRequested();
             _transactions.AddRange(page.Data);
+        }
+        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
+        {
+            // Expected when component is disposed during pagination.
         }
         finally
         {

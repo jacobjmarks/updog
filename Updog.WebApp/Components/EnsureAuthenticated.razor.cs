@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Components;
 
 namespace Updog.WebApp.Components;
 
-public partial class EnsureAuthenticated
+public sealed partial class EnsureAuthenticated : IDisposable
 {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private bool _disposed;
+
     [CascadingParameter]
     public AppState AppState { get; set; } = null!;
 
@@ -16,10 +19,28 @@ public partial class EnsureAuthenticated
 
     protected override async Task OnParametersSetAsync()
     {
-        await AppState.EnsureReadyAsync();
+        try
+        {
+            await AppState.EnsureReadyAsync(_disposeCts.Token);
+        }
+        catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+        {
+            return;
+        }
 
         _isAuthenticated = AppState.UserIsLoggedIn;
         if (!_isAuthenticated)
             NavigationManager.NavigateTo("login");
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

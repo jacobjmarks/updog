@@ -5,8 +5,11 @@ using Updog.WebApp.Services;
 
 namespace Updog.WebApp.Layout;
 
-public partial class MainLayout
+public sealed partial class MainLayout : IDisposable
 {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private bool _disposed;
+
     [CascadingParameter]
     public AppState AppState { get; set; } = null!;
 
@@ -32,7 +35,14 @@ public partial class MainLayout
 
     protected override async Task OnInitializedAsync()
     {
-        await AppState.EnsureReadyAsync();
+        try
+        {
+            await AppState.EnsureReadyAsync(_disposeCts.Token);
+        }
+        catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+        {
+            return;
+        }
 
         var (hasThemePreference, themePreference) = await LocalStorageService.TryGetItemAsync<bool?>("updog:cfg:dark-mode");
         if (hasThemePreference)
@@ -76,5 +86,16 @@ public partial class MainLayout
     private async Task OnLogoutButtonClicked()
     {
         await AppState.LogoutAsync();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+        GC.SuppressFinalize(this);
     }
 }
