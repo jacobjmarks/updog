@@ -19,6 +19,10 @@ public partial class Transactions
     private List<TransactionResource> _filtered = [];
     private bool _loading = true;
     private DateTimeOffset? _cacheTimestamp;
+    private InsightsTimeframePreset? _timeframe;
+    private string? _homeLoanAccountId;
+
+    private static readonly InsightsTimeframePreset[] TimeframePresets = Enum.GetValues<InsightsTimeframePreset>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -33,12 +37,13 @@ public partial class Transactions
         _filters.Add(new("Transaction Type", t => FilterValues.Single(t.Attributes.TransactionType)));
         _filters.Add(new("Is Categorizable", t => FilterValues.Single(t.Attributes.IsCategorizable.ToString())));
         _filters.Add(new("Performing Customer", t => FilterValues.Single(t.Attributes.PerformingCustomer?.DisplayName)));
+        _filters.Add(new("Account", t => FilterValues.Single(t.Relationships?.Account?.Data?.Id)));
+        _filters.Add(new("Transfer Account", t => FilterValues.Single(t.Relationships?.TransferAccount?.Data?.Id)));
         _filters.Add(new("Category", t => FilterValues.Single(t.Relationships?.Category?.Data?.Id)));
         _filters.Add(new("Parent Category", t => FilterValues.Single(t.Relationships?.ParentCategory?.Data?.Id)));
-        _filters.Add(new("Transfer Account", t => FilterValues.Single(t.Relationships?.TransferAccount?.Data?.Id)));
         _filters.Add(new("Tags", t => FilterValues.Many(t.Relationships?.Tags?.Data?.Select(d => d.Id))));
 
-        _filters.Add(new("Is Internal", t => FilterValues.Single(t.IsInternal().ToString()),
+        _filters.Add(new("Is Internal", t => FilterValues.Single(t.IsInternal(_homeLoanAccountId).ToString()),
             helpText: "Updog's consideration of whether a transaction should not be considered as money which has been either " +
                 "gained or lost. For example, this includes transfers between Transaction accounts and Savers."));
 
@@ -53,13 +58,15 @@ public partial class Transactions
         try
         {
             var client = AppState.UpBankApiClient;
+            var accounts = await client.GetAllAccountsAsync().ToListAsync();
+            _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+
             _all = forceRefresh
                 ? await CacheService.RefreshAsync(ct => client.GetAllTransactionsAsync(ct: ct))
                 : await CacheService.GetOrRefreshAsync(ct => client.GetAllTransactionsAsync(ct: ct));
 
             _cacheTimestamp = await CacheService.GetCacheTimestampAsync();
 
-            ResourceFilters.RefreshOptions(_filters, _all);
             RefreshFiltered();
         }
         finally
@@ -68,9 +75,31 @@ public partial class Transactions
         }
     }
 
+    private void OnTimeframeChanged(InsightsTimeframePreset? preset)
+    {
+        _timeframe = preset;
+        RefreshFiltered();
+    }
+
     private void RefreshFiltered()
     {
-        _filtered = ResourceFilters.Apply(_all, _filters);
+        var scoped = ScopeToTimeframe(_all);
+        ResourceFilters.RefreshOptions(_filters, scoped);
+        _filtered = ResourceFilters.Apply(scoped, _filters);
+    }
+
+    // Returns _all as-is (no copy) when there's no timeframe to scope by.
+    private IReadOnlyList<TransactionResource> ScopeToTimeframe(IReadOnlyList<TransactionResource> transactions)
+    {
+        if (_timeframe is not { } preset)
+            return transactions;
+
+        var (since, until) = InsightsTimeframe.ResolveWindow(preset);
+        return transactions.Where(t =>
+        {
+            var day = t.Attributes.SettledAt ?? t.Attributes.CreatedAt;
+            return (!since.HasValue || day >= since.Value) && (!until.HasValue || day <= until.Value);
+        }).ToList();
     }
 
     private Task OnRefreshButtonClicked() => LoadAsync(forceRefresh: true);

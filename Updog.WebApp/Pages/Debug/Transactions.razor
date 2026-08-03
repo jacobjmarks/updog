@@ -8,6 +8,15 @@
     <DebugPageHeader Title="Transactions" CacheTimestamp="_cacheTimestamp" Loading="_loading"
                      OnRefresh="OnRefreshButtonClicked" />
 
+    <MudSelect T="InsightsTimeframePreset?" Value="_timeframe" ValueChanged="OnTimeframeChanged" Label="Timeframe"
+               Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Placeholder="All time"
+               Style="max-width: 240px;" Class="mb-4">
+        @foreach (var preset in TimeframePresets)
+        {
+            <MudSelectItem T="InsightsTimeframePreset?" Value="preset">@InsightsTimeframe.Label(preset)</MudSelectItem>
+        }
+    </MudSelect>
+
     <DebugFilterPanel TItem="TransactionResource" Filters="_filters" FiltersChanged="RefreshFiltered" />
 
     <ExpandableResourceTable TItem="TransactionResource" Items="_filtered" IdSelector="@(t => t.Id)" ColumnCount="5">

@@ -2,9 +2,24 @@ namespace Updog.Core.Models;
 
 public static class TransactionResourceExtensions
 {
-    public static bool IsInternal(this TransactionResource transaction)
+    public static bool IsInternal(this TransactionResource transaction, string? homeLoanAccountId)
     {
-        return transaction.Attributes.TransactionType == "Transfer"
-            || transaction.Attributes.TransactionType == "Interest";
+        var type = transaction.Attributes.TransactionType;
+        var accountId = transaction.Relationships?.Account?.Data?.Id;
+        var transferAccountId = transaction.Relationships?.TransferAccount?.Data?.Id;
+
+        if (transferAccountId == homeLoanAccountId)
+            return false;
+
+        if (accountId == homeLoanAccountId)
+            return true;
+
+        if (type == "Interest")
+            return true;
+
+        if (type == "Transfer")
+            return true;
+
+        return false;
     }
 }

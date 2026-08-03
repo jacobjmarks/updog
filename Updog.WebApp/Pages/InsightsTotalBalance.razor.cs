@@ -64,8 +64,7 @@ public partial class InsightsTotalBalance
                 ? await up.GetAllTransactionsAsync(since.Value).ToListAsync()
                 : await up.GetAllTransactionsAsync().ToListAsync();
 
-            var relevantTransactions = transactions.Where(t => !t.IsInternal()
-                && relevantAccounts.Find(a => a.Id == t.Relationships?.Account?.Data?.Id) != null).ToList();
+            var relevantTransactions = transactions.Where(t => !t.IsInternal(homeLoanAccountId)).ToList();
 
             var today = DateOnly.FromDateTime(DateTime.Now);
             var startDay = since.HasValue
@@ -109,7 +108,7 @@ public partial class InsightsTotalBalance
         transactions.Count == 0 ? fallback : transactions.Min(TransactionDay);
 
     private static DateOnly TransactionDay(TransactionResource t) =>
-        DateOnly.FromDateTime((t.Attributes.SettledAt ?? t.Attributes.CreatedAt).LocalDateTime);
+        DateOnly.FromDateTime(t.Attributes.CreatedAt.LocalDateTime);
 
     private static string FormatCurrency(decimal amount) => amount.ToString("C");
 
@@ -153,7 +152,7 @@ public partial class InsightsTotalBalance
             return [];
 
         var centsByDay = scopedTransactions
-            .GroupBy(t => DateOnly.FromDateTime((t.Attributes.SettledAt ?? t.Attributes.CreatedAt).DateTime))
+            .GroupBy(t => DateOnly.FromDateTime(t.Attributes.CreatedAt.DateTime))
             .ToDictionary(g => g.Key, g => g.Sum(t => (long)t.Attributes.Amount.ValueInBaseUnits));
 
         var descending = new List<BalancePoint>();
