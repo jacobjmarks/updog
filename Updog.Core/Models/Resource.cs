@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Updog.Core.Models;
 
-public abstract class Resource
+public class Resource
 {
     public string Id { get; set; } = null!;
     public string Type { get; set; } = null!;

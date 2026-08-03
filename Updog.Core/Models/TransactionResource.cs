@@ -13,7 +13,8 @@ public sealed class TransactionRelationships
 {
     public TransactionCategoryRelationship? Category { get; set; }
     public TransactionTagsRelationship? Tags { get; set; }
-    public TransactionTransferAccountRelationship? TransferAccount { get; set; }
+    public TransactionAccountRelationship? Account { get; set; }
+    public TransactionAccountRelationship? TransferAccount { get; set; }
     public TransactionParentCategoryRelationship? ParentCategory { get; set; }
 
     [JsonExtensionData]
@@ -23,33 +24,33 @@ public sealed class TransactionRelationships
 public sealed class TransactionParentCategoryRelationship
 {
     public CategoryResourceIdentifier? Data { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed class TransactionCategoryRelationship
 {
     public CategoryResourceIdentifier? Data { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed class TransactionTagsRelationship
 {
-    public List<TagResourceIdentifier> Data { get; set; } = [];
+    public List<Resource> Data { get; set; } = [];
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
-public sealed class TransactionTransferAccountRelationship
+public sealed class TransactionAccountRelationship
 {
-    public AccountResourceIdentifier? Data { get; set; }
-}
+    public Resource? Data { get; set; }
 
-public sealed class AccountResourceIdentifier
-{
-    public string Type { get; set; } = null!;
-    public string Id { get; set; } = null!;
-}
-
-public sealed class TagResourceIdentifier
-{
-    public string Type { get; set; } = null!;
-    public string Id { get; set; } = null!;
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed class TransactionAttributes
