@@ -9,6 +9,8 @@ public sealed partial class AppState : IDisposable
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    private readonly TaskCompletionSource _ready = new();
+
     public bool IsReady { get; private set; } = false;
     public bool UserIsLoggedIn { get; private set; } = false;
     public UpBankApiClient UpBankApiClient { get; private set; } = null!;
@@ -24,16 +26,18 @@ public sealed partial class AppState : IDisposable
             ?? await SessionStorageService.GetItemAsync<string>("api-key");
 
         if (!string.IsNullOrEmpty(apiKey))
-            await LoginInternalAsync(apiKey);
+        {
+            if (!await UpBankApiClient.PingAsync(apiKey))
+                await LogoutAsync(); // stored key is invalid
+            else
+                await LoginInternalAsync(apiKey);
+        }
 
         IsReady = true;
+        _ready.TrySetResult();
     }
 
-    public async ValueTask EnsureReadyAsync()
-    {
-        while (!IsReady)
-            await Task.Delay(50);
-    }
+    public Task EnsureReadyAsync() => _ready.Task;
 
     public async Task<bool> LoginAsync(string apiKey, bool rememberMe)
     {
@@ -57,6 +61,7 @@ public sealed partial class AppState : IDisposable
         UserIsLoggedIn = false;
         UpBankApiClient = null!;
         UserHasHomeLoanAccount = false;
+        StateHasChanged();
 
         NavigationManager.NavigateTo("login");
     }
@@ -66,6 +71,7 @@ public sealed partial class AppState : IDisposable
         UserIsLoggedIn = true;
         UpBankApiClient = new(apiKey);
         UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: "HOME_LOAN")).Data.Any();
+        StateHasChanged();
     }
 
     public void Dispose()

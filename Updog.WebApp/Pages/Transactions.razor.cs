@@ -7,9 +7,6 @@ namespace Updog.WebApp.Pages;
 
 public partial class Transactions
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     public string? PrevPageLink { get; set; }
@@ -36,15 +33,10 @@ public partial class Transactions
     }
     private int _resultsPerPage = 50;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAuthenticatedInitializedAsync()
     {
-        await AppState.EnsureReadyAsync();
-
-        if (AppState.UserIsLoggedIn && firstRender)
-        {
-            await GetAccountsAsync();
-            await GetFirstPageAsync(notifyStateChanged: true);
-        }
+        await GetAccountsAsync();
+        await GetFirstPageAsync();
     }
 
     private async Task OnAccountFilterChanged(string? account)
@@ -63,7 +55,7 @@ public partial class Transactions
         StateHasChanged();
     }
 
-    private async Task GetFirstPageAsync(bool notifyStateChanged = false, CancellationToken ct = default)
+    private async Task GetFirstPageAsync(CancellationToken ct = default)
     {
         _loading = true;
         try
@@ -93,9 +85,6 @@ public partial class Transactions
         {
             _loading = false;
         }
-
-        if (notifyStateChanged)
-            StateHasChanged();
     }
 
     public async Task OnLoadMoreButtonClicked()

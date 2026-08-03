@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using MudBlazor.Charts;
 using Updog.Core;
@@ -9,8 +8,6 @@ namespace Updog.WebApp.Pages;
 
 public partial class InsightsTotalBalance
 {
-    [CascadingParameter] public AppState AppState { get; set; } = null!;
-
     private bool _loading = true;
     private InsightsTimeframePreset _preset = InsightsTimeframePreset.Last6Months;
 
@@ -18,16 +15,7 @@ public partial class InsightsTotalBalance
     private List<ChartSeries<double>> _balanceChartSeries = [];
     private readonly TimeSeriesChartOptions _balanceChartOptions = new() { YAxisFormat = "C0", ShowLegend = false };
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await AppState.EnsureReadyAsync();
-
-        if (AppState.UserIsLoggedIn && firstRender)
-        {
-            await LoadAsync();
-            StateHasChanged();
-        }
-    }
+    protected override Task OnAuthenticatedInitializedAsync() => LoadAsync();
 
     private async Task OnPresetChanged(InsightsTimeframePreset preset)
     {

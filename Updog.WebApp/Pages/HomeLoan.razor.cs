@@ -9,9 +9,6 @@ namespace Updog.WebApp.Pages;
 
 public partial class HomeLoan
 {
-    [CascadingParameter]
-    public AppState AppState { get; set; } = null!;
-
     [Inject] public NavigationManager NavigationManager { get; set; } = null!;
 
     private AccountResource _homeLoanAccount = null!;
@@ -38,15 +35,7 @@ public partial class HomeLoan
         TimeLabelFormat = "MMM \\'yy",
     };
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await AppState.EnsureReadyAsync();
-
-        if (AppState.UserIsLoggedIn && firstRender)
-            await InitializeAsync();
-    }
-
-    private async Task InitializeAsync()
+    protected override async Task OnAuthenticatedInitializedAsync()
     {
         _loading = true;
         try
@@ -138,7 +127,5 @@ public partial class HomeLoan
         {
             _loading = false;
         }
-
-        StateHasChanged();
     }
 }
