@@ -18,9 +18,7 @@ public partial class Accounts
         _loading = true;
         try
         {
-            var up = AppState.UpBankApiClient;
-
-            foreach (var account in await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
+            foreach (var account in await AppState.DataSource.GetAccountsAsync(ct))
             {
                 if (account.Attributes.AccountType == "TRANSACTIONAL")
                 {

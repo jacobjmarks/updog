@@ -34,8 +34,8 @@ public sealed partial class Login : IDisposable
             return;
         }
 
-        if (AppState.UserIsLoggedIn && firstRender)
-            NavigationManager.NavigateTo("");
+        if (AppState.IsAuthenticated && firstRender)
+            NavigationManager.NavigateTo(AppState.DataIsLoaded ? "" : "get-started");
     }
 
     public async Task OnLoginButtonClicked()
@@ -57,7 +57,7 @@ public sealed partial class Login : IDisposable
             }
             else
             {
-                NavigationManager.NavigateTo("");
+                NavigationManager.NavigateTo(AppState.DataIsLoaded ? "" : "get-started");
             }
         }
         catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)

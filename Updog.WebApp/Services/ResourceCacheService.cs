@@ -45,14 +45,16 @@ public sealed class ResourceCacheService<T>(LocalStorageService localStorage, st
     public async Task<List<T>> RefreshAsync(Func<CancellationToken, IAsyncEnumerable<T>> fetch, CancellationToken ct = default)
     {
         var items = await fetch(ct).ToListAsync(ct);
-
         ct.ThrowIfCancellationRequested();
+        await SaveAsync(items, ct);
+        return items;
+    }
 
+    public async Task SaveAsync(List<T> items, CancellationToken ct = default)
+    {
         await _localStorage.SetItemAsync(_dataKey, Compress(items));
         ct.ThrowIfCancellationRequested();
         await _localStorage.SetItemAsync(_timestampKey, DateTimeOffset.UtcNow);
-
-        return items;
     }
 
     private static string Compress(List<T> items)

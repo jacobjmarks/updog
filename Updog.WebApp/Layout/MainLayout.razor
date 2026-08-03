@@ -52,6 +52,10 @@
                         Icon="@Icons.Material.Filled.Home">
                 Home Loan
             </MudNavLink>
+            <MudNavLink Href="data" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)"
+                        Icon="@Icons.Material.Filled.ManageHistory">
+                Data Management
+            </MudNavLink>
             <MudDivider />
             <MudNavGroup Title="Debug" Icon="@Icons.Material.Filled.BugReport" Disabled="@(!AppState.UserIsLoggedIn)">
                 <MudNavLink Href="debug/transactions" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">

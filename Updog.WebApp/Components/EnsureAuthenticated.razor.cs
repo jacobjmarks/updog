@@ -13,6 +13,9 @@ public sealed partial class EnsureAuthenticated : IDisposable
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    [Parameter]
+    public bool RequireData { get; set; } = true;
+
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     private bool _isAuthenticated;
@@ -28,9 +31,15 @@ public sealed partial class EnsureAuthenticated : IDisposable
             return;
         }
 
-        _isAuthenticated = AppState.UserIsLoggedIn;
+        _isAuthenticated = AppState.IsAuthenticated;
         if (!_isAuthenticated)
+        {
             NavigationManager.NavigateTo("login");
+            return;
+        }
+
+        if (RequireData && !AppState.DataIsLoaded)
+            NavigationManager.NavigateTo("get-started");
     }
 
     public void Dispose()

@@ -1,3 +1,13 @@
 <CascadingValue Value="this">
-    @ChildContent
+    @if (_initialisingFromCache)
+    {
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:1rem">
+            <div class="updog-startup-spinner"></div>
+            <span style="font-family:'Roboto',sans-serif;opacity:0.5;font-size:0.875rem">Crunching some numbers...</span>
+        </div>
+    }
+    else
+    {
+        @ChildContent
+    }
 </CascadingValue>

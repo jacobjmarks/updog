@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Updog.Core;
 using Updog.Core.Models;
 using Updog.WebApp.Components;
 
@@ -8,13 +7,11 @@ namespace Updog.WebApp.Pages;
 public partial class Transactions
 {
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
-
-    public string? PrevPageLink { get; set; }
-    public string? NextPageLink { get; set; }
-
+    private List<TransactionResource> _allFilteredTransactions = [];
     private List<TransactionResource> _transactions = [];
-    private IEnumerable<AccountResource> _accounts = [];
+    private IReadOnlyList<AccountResource> _accounts = [];
     private bool _loading = true;
+    private int _displayedCount;
     private string? _filterByAccountId = null;
     [SupplyParameterFromQuery(Name = "account")]
     private string? FilterByAccountId
@@ -54,8 +51,7 @@ public partial class Transactions
 
     private async Task GetAccountsAsync(CancellationToken ct = default)
     {
-        var up = AppState.UpBankApiClient;
-        _accounts = await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
+        _accounts = await AppState.DataSource.GetAccountsAsync(ct);
         StateHasChanged();
     }
 
@@ -64,27 +60,13 @@ public partial class Transactions
         _loading = true;
         try
         {
-            var up = AppState.UpBankApiClient;
-            PagedResource<TransactionResource> page;
-            if (!string.IsNullOrEmpty(FilterByAccountId))
-            {
-                page = await up.GetTransactionsByAccountAsync(
-                    FilterByAccountId,
-                    pageSize: _resultsPerPage,
-                    ct: ct);
-            }
-            else
-            {
-                page = await up.GetTransactionsAsync(
-                    pageSize: _resultsPerPage,
-                    ct: ct);
-            }
-
-            PrevPageLink = page.Links.Prev;
-            NextPageLink = page.Links.Next;
+            _allFilteredTransactions = (await AppState.DataSource.GetTransactionsAsync(
+                accountId: string.IsNullOrEmpty(FilterByAccountId) ? null : FilterByAccountId,
+                ct: ct)).ToList();
 
             ct.ThrowIfCancellationRequested();
-            _transactions = page.Data.ToList();
+            _displayedCount = Math.Min(_resultsPerPage, _allFilteredTransactions.Count);
+            _transactions = _allFilteredTransactions.Take(_displayedCount).ToList();
         }
         finally
         {
@@ -92,30 +74,12 @@ public partial class Transactions
         }
     }
 
-    public async Task OnLoadMoreButtonClicked()
+    public Task OnLoadMoreButtonClicked()
     {
-        if (NextPageLink == null)
-            return;
-
-        _loading = true;
-        try
-        {
-            var up = AppState.UpBankApiClient;
-            var page = await up.GetAsync<PagedResource<TransactionResource>>(NextPageLink, DisposalToken);
-
-            PrevPageLink = page.Links.Prev;
-            NextPageLink = page.Links.Next;
-
-            DisposalToken.ThrowIfCancellationRequested();
-            _transactions.AddRange(page.Data);
-        }
-        catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested)
-        {
-            // Expected when component is disposed during pagination.
-        }
-        finally
-        {
-            _loading = false;
-        }
+        _displayedCount = Math.Min(_displayedCount + _resultsPerPage, _allFilteredTransactions.Count);
+        _transactions = _allFilteredTransactions.Take(_displayedCount).ToList();
+        return Task.CompletedTask;
     }
+
+    private bool HasMoreTransactions => _displayedCount < _allFilteredTransactions.Count;
 }
