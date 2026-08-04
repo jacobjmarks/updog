@@ -16,102 +16,48 @@
         else
         {
             <MudPaper Class="pa-4">
-                <MudStack AlignItems="AlignItems.Center">
-                    <MudGrid Spacing="0" Justify="Justify.SpaceEvenly">
-                        <MudItem>
-                            <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
-                                <MudText Typo="Typo.body1" Style="font-weight:lighter">
-                                    Drawdown
-                                </MudText>
-                                <MudDivider />
-                                <MudText Typo="Typo.h6">
-                                    @_totalDrawdown
-                                </MudText>
-                            </MudStack>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem Class="align-content-center mx-4">
-                            <MudText Typo="Typo.h5" Style="font-family:sans-serif">
-                                &minus;
-                            </MudText>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem>
-                            <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
-                                <MudText Typo="Typo.body1" Style="font-weight:lighter">
-                                    Repayments
-                                </MudText>
-                                <MudDivider />
-                                <MudText Typo="Typo.h6">
-                                    @_totalRepayments
-                                </MudText>
-                            </MudStack>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem Class="align-content-center mx-4">
-                            <MudText Typo="Typo.h5" Style="font-family:sans-serif">
-                                +
-                            </MudText>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem>
-                            <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
-                                <MudText Typo="Typo.body1" Style="font-weight:lighter">
-                                    Interest
-                                </MudText>
-                                <MudDivider />
-                                <MudText Typo="Typo.h6">
-                                    @_totalInterest
-                                </MudText>
-                            </MudStack>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem Class="align-content-center mx-4">
-                            <MudText Typo="Typo.h5" Style="font-family:sans-serif">
-                                =
-                            </MudText>
-                        </MudItem>
-                        <MudHidden Breakpoint="Breakpoint.MdAndUp">
-                            <MudFlexBreak />
-                        </MudHidden>
-                        <MudItem>
-                            <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
-                                <MudText Typo="Typo.body1" Style="font-weight:lighter">
-                                    Balance
-                                </MudText>
-                                <MudDivider />
-                                <MudText Typo="Typo.h6">
-                                    @_homeLoanAccount.Attributes.Balance.ToDisplayString()
-                                </MudText>
-                            </MudStack>
-                        </MudItem>
-                    </MudGrid>
-                </MudStack>
+                <div style="display:flex; flex-wrap:nowrap; justify-content:space-evenly; align-items:center; width:100%">
+                    @Stat("Drawdown", _totalDrawdown)
+                    @Op("\u2212")
+                    @Stat("Repayments", _totalRepayments)
+                    @Op("+")
+                    @Stat("Interest", _totalInterest)
+                    @Op("=")
+                    @Stat("Balance", _homeLoanAccount.Attributes.Balance.ToDisplayString())
+                </div>
             </MudPaper>
             <MudPaper Class="pa-4">
                 <MudStack>
                     <MudText Typo="Typo.h6">Balance</MudText>
-                    <MudChart ChartType="ChartType.Timeseries" Width="100%"
-                        ChartSeries="@_balanceChartSeries" ChartOptions="@_balanceChartOptions" />
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%" ChartSeries="@_balanceChartSeries"
+                              ChartOptions="@_balanceChartOptions" />
                 </MudStack>
             </MudPaper>
             <MudPaper Class="pa-4">
                 <MudStack>
                     <MudText Typo="Typo.h6">Interest Charged</MudText>
-                    <MudChart ChartType="ChartType.Timeseries" Width="100%"
-                        ChartSeries="@_interestChartSeries" ChartOptions="@_interestChartOptions" />
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%" ChartSeries="@_interestChartSeries"
+                              ChartOptions="@_interestChartOptions" />
                 </MudStack>
             </MudPaper>
         }
     </MudStack>
 </EnsureAuthenticated>
+
+@code {
+    private RenderFragment Stat(string label, string value) => __builder =>
+    {
+        <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
+            <MudText Style="font-size:clamp(0.55rem, 1.8vw, 1rem); font-weight:lighter">@label</MudText>
+            <MudDivider />
+            <MudText Style="font-size:clamp(0.65rem, 3.2vw, 1.25rem)">@value</MudText>
+        </MudStack>
+    };
+
+    private RenderFragment Op(string symbol) => __builder =>
+    {
+        <MudText Style="font-size:clamp(0.8rem, 3.2vw, 1.5rem); font-family:sans-serif; padding:0 clamp(0.15rem, 1.5vw, 1rem)">
+            @symbol</MudText>
+        }
+        ;
+    }

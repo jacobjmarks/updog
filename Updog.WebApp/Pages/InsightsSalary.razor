@@ -52,13 +52,13 @@
                     </MudStack>
 
                     <MudGrid>
-                        <MudItem xs="12" sm="3">
+                        <MudItem xs="6" sm="3">
                             <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                 <MudText Typo="Typo.overline">Income (Salary)</MudText>
                                 <MudText Typo="Typo.h6" Color="Color.Success">@FormatCurrency(period.SalaryIncome)</MudText>
                             </MudStack>
                         </MudItem>
-                        <MudItem xs="12" sm="3">
+                        <MudItem xs="6" sm="3">
                             <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                 <MudText Typo="Typo.overline">Income (Other)</MudText>
                                 <MudText Typo="Typo.h6" Color="Color.Success">@FormatCurrency(period.OtherIncomeIncluded)
@@ -70,13 +70,13 @@
                                     }
                                 </MudStack>
                             </MudItem>
-                            <MudItem xs="12" sm="3">
+                            <MudItem xs="6" sm="3">
                                 <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                     <MudText Typo="Typo.overline">Spent</MudText>
                                     <MudText Typo="Typo.h6" Color="Color.Error">@FormatCurrency(period.TotalSpent)</MudText>
                                 </MudStack>
                             </MudItem>
-                            <MudItem xs="12" sm="3">
+                            <MudItem xs="6" sm="3">
                                 <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                     <MudText Typo="Typo.overline">Remaining</MudText>
                                     <MudText Typo="Typo.h6" Color="@(period.Remaining >= 0m ? Color.Success : Color.Error)">

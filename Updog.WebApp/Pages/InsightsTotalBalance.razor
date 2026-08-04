@@ -29,7 +29,7 @@
             {
                 <MudPaper Class="pa-4">
                     <MudGrid>
-                        <MudItem xs="12" sm="4">
+                        <MudItem xs="4">
                             <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                 <MudText Typo="Typo.overline">In</MudText>
                                 <MudText Typo="Typo.h6" Color="Color.Success">@FormatCurrency(_inOut.TotalIn)</MudText>
@@ -37,7 +37,7 @@
                                     transaction@(_inOut.InCount is 0 or > 1 ? "s" : "")</MudText>
                                 </MudStack>
                             </MudItem>
-                            <MudItem xs="12" sm="4">
+                            <MudItem xs="4">
                                 <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                     <MudText Typo="Typo.overline">Out</MudText>
                                     <MudText Typo="Typo.h6" Color="Color.Error">@FormatCurrency(_inOut.TotalOut)</MudText>
@@ -45,7 +45,7 @@
                                         transaction@(_inOut.OutCount is 0 or > 1 ? "s" : "")</MudText>
                                     </MudStack>
                                 </MudItem>
-                                <MudItem xs="12" sm="4">
+                                <MudItem xs="4">
                                     <MudStack Spacing="0" AlignItems="AlignItems.Center">
                                         <MudText Typo="Typo.overline">Net</MudText>
                                         <MudText Typo="Typo.h6" Color="@(_inOut.Net >= 0 ? Color.Success : Color.Error)">
