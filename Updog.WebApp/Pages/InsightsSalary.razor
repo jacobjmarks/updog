@@ -1,0 +1,103 @@
+@page "/insights/salary"
+@using MudBlazor.Charts
+@inherits Updog.WebApp.Components.AuthenticatedPageBase
+
+<EnsureAuthenticated>
+    <PageTitle>Salary | updog</PageTitle>
+
+    <h1 class="mb-4">Salary</h1>
+
+    <MudStack>
+        <MudPaper Class="pa-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Color="Color.Primary" OnClick="PageLeft"
+                               Disabled="_loading || !CanPageLeft" />
+
+                <MudText Typo="Typo.body2">@CurrentPeriodRangeLabel</MudText>
+
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Primary" OnClick="PageRight"
+                               Disabled="_loading || !CanPageRight" />
+
+                <MudDivider Vertical="true" FlexItem="true" Class="mx-2" />
+
+                <MudSwitch T="bool" Value="_includeOtherIncome" ValueChanged="OnIncludeOtherIncomeChanged"
+                           Color="Color.Primary" Label="Include Other income" Disabled="_loading" />
+            </MudStack>
+        </MudPaper>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_showNoSalaryFound)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true">
+                No salary payment found in the last 6 months.
+            </MudAlert>
+        }
+        else if (CurrentPeriod is null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-disabled">No salary period available.</MudText>
+        }
+        else
+        {
+            var period = CurrentPeriod;
+            <MudPaper Class="pa-4">
+                <MudStack>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
+                        <MudText Typo="Typo.h6">@period.Title</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-disabled">
+                            @period.Start.ToLocalTime().ToString("yyyy-MM-dd") to @period.EndDisplay
+                        </MudText>
+                    </MudStack>
+
+                    <MudGrid>
+                        <MudItem xs="12" sm="3">
+                            <MudStack Spacing="0" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.overline">Income (Salary)</MudText>
+                                <MudText Typo="Typo.h6" Color="Color.Success">@FormatCurrency(period.SalaryIncome)</MudText>
+                            </MudStack>
+                        </MudItem>
+                        <MudItem xs="12" sm="3">
+                            <MudStack Spacing="0" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.overline">Income (Other)</MudText>
+                                <MudText Typo="Typo.h6" Color="Color.Success">@FormatCurrency(period.OtherIncomeIncluded)
+                                </MudText>
+                                @if (!_includeOtherIncome && period.OtherIncomeRaw > 0m)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-disabled">excluded:
+                                        @FormatCurrency(period.OtherIncomeRaw)</MudText>
+                                    }
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="12" sm="3">
+                                <MudStack Spacing="0" AlignItems="AlignItems.Center">
+                                    <MudText Typo="Typo.overline">Spent</MudText>
+                                    <MudText Typo="Typo.h6" Color="Color.Error">@FormatCurrency(period.TotalSpent)</MudText>
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="12" sm="3">
+                                <MudStack Spacing="0" AlignItems="AlignItems.Center">
+                                    <MudText Typo="Typo.overline">Remaining</MudText>
+                                    <MudText Typo="Typo.h6" Color="@(period.Remaining >= 0m ? Color.Success : Color.Error)">
+                                        @FormatCurrency(period.Remaining)
+                                    </MudText>
+                                </MudStack>
+                            </MudItem>
+                        </MudGrid>
+
+                        @if (period.Edges.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-disabled">No transactions in this salary period.</MudText>
+                        }
+                        else
+                        {
+                            <MudChart T="double" ChartType="ChartType.Sankey" ChartSeries="@period.ChartSeries"
+                                      ChartOptions="@_sankeyOptions" Width="100%" Height="@period.ChartHeight" MatchBoundsToSize="true"
+                                      LegendPosition="Position.Bottom" />
+                        }
+                    </MudStack>
+                </MudPaper>
+            }
+        </MudStack>
+    </EnsureAuthenticated>
