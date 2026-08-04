@@ -46,6 +46,9 @@
                             Disabled="@(!AppState.UserIsLoggedIn)">
                     Total Balance
                 </MudNavLink>
+                <MudNavLink Href="insights/spending" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+                    Spending
+                </MudNavLink>
             </MudNavGroup>
             <MudNavLink Href="home-loan" Match="NavLinkMatch.All"
                         Disabled="@(!AppState.UserIsLoggedIn || !AppState.UserHasHomeLoanAccount)"
