@@ -13,6 +13,8 @@ public sealed partial class MainLayout : IDisposable
     [CascadingParameter]
     public AppState AppState { get; set; } = null!;
 
+    [Inject] private IDialogService DialogService { get; set; } = null!;
+
     [Inject] private LocalStorageService LocalStorageService { get; set; } = null!;
 
     private MudThemeProvider _mudThemeProvider = null!;
@@ -85,6 +87,19 @@ public sealed partial class MainLayout : IDisposable
 
     private async Task OnLogoutButtonClicked()
     {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Message, "Logging out will clear all stored data and we'll need to re-fetch your transactions the next time you log in." },
+            { x => x.ConfirmText, "Logout" },
+        };
+        var options = new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.ExtraSmall };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Are you sure?", parameters, options);
+
+        var result = await dialog.Result;
+
+        if (result is null || result.Canceled)
+            return;
+
         await AppState.LogoutAsync();
     }
 
