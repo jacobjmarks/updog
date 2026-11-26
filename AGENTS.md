@@ -29,6 +29,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
   - `UpBankApiClient.cs` — HTTP client for the Up API (paging, filters, JSON options).
   - `IUpBankDataSource.cs`, `LiveUpBankDataSource.cs` — data-source abstraction.
   - `TransactionMerge.cs` — pure partial-refresh stop rules and transaction merge ordering (unit-tested).
+  - `Insights/` — pure insights calculators returning plain records (no MudBlazor types; pages map results to charts). `SalaryInsightsCalculator` (salary periods + Sankey edges, unit-tested); Spending/TotalBalance/HomeLoan still in their pages.
   - `Models/` — API resource models (`TransactionResource`, `AccountResource`, `MoneyObject`, ...).
   - `Extensions/` — helpers.
 - `Updog.WebApp/`
