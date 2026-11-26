@@ -2,7 +2,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Updog.Core.Models;
 
 namespace Updog.Core;
@@ -47,7 +46,7 @@ public sealed class UpBankApiClient : IDisposable
         string? filterOwnershipType = null,
          CancellationToken ct = default)
     {
-        var qs = new QueryString();
+        var qs = new QueryBuilder();
         if (pageSize != null)
             qs = qs.Add("page[size]", pageSize.ToString());
         if (filterAccountType != null)
@@ -69,7 +68,7 @@ public sealed class UpBankApiClient : IDisposable
         string? filterTag = null,
         CancellationToken ct = default)
     {
-        var qs = new QueryString();
+        var qs = new QueryBuilder();
         if (pageSize != null)
             qs = qs.Add("page[size]", pageSize.ToString());
         if (filterStatus != null)
@@ -98,7 +97,7 @@ public sealed class UpBankApiClient : IDisposable
         string? filterTag = null,
         CancellationToken ct = default)
     {
-        var qs = new QueryString();
+        var qs = new QueryBuilder();
         if (pageSize != null)
             qs = qs.Add("page[size]", pageSize.ToString());
         if (filterStatus != null)
@@ -128,7 +127,7 @@ public sealed class UpBankApiClient : IDisposable
     public async Task<IReadOnlyList<CategoryResource>> GetCategoriesAsync(
         string? filterParent = null, CancellationToken ct = default)
     {
-        var qs = new QueryString();
+        var qs = new QueryBuilder();
         if (filterParent != null)
             qs = qs.Add("filter[parent]", filterParent);
 
@@ -141,7 +140,7 @@ public sealed class UpBankApiClient : IDisposable
     public async Task<PagedResource<TagResource>> GetTagsAsync(
         int? pageSize = null, CancellationToken ct = default)
     {
-        var qs = new QueryString();
+        var qs = new QueryBuilder();
         if (pageSize != null)
             qs = qs.Add("page[size]", pageSize.ToString());
 
@@ -153,6 +152,14 @@ public sealed class UpBankApiClient : IDisposable
     public void Dispose()
     {
         _httpClient?.Dispose();
+    }
+
+    private sealed class QueryBuilder(string query = "")
+    {
+        public QueryBuilder Add(string key, string? value) =>
+            new($"{query}{(query.Length == 0 ? "?" : "&")}{Uri.EscapeDataString(key)}={Uri.EscapeDataString(value ?? string.Empty)}");
+
+        public override string ToString() => query;
     }
 }
 
