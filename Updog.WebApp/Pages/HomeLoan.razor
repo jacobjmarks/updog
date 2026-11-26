@@ -45,7 +45,7 @@
 </EnsureAuthenticated>
 
 @code {
-    private RenderFragment Stat(string label, string value) => __builder =>
+    private static RenderFragment Stat(string label, string value) => __builder =>
     {
         <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
             <MudText Style="font-size:clamp(0.55rem, 1.8vw, 1rem); font-weight:lighter">@label</MudText>
@@ -54,7 +54,7 @@
         </MudStack>
     };
 
-    private RenderFragment Op(string symbol) => __builder =>
+    private static RenderFragment Op(string symbol) => __builder =>
     {
         <MudText Style="font-size:clamp(0.8rem, 3.2vw, 1.5rem); font-family:sans-serif; padding:0 clamp(0.15rem, 1.5vw, 1rem)">
             @symbol</MudText>
