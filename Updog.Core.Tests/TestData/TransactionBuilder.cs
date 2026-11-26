@@ -1,0 +1,62 @@
+using System.Globalization;
+using Updog.Core.Models;
+
+namespace Updog.Core.Tests.TestData;
+
+/// <summary>Terse fluent builder for <see cref="TransactionResource"/> test fixtures.</summary>
+public sealed class TransactionBuilder
+{
+    private string _id = "txn-1";
+    private string _status = TransactionStatuses.Settled;
+    private string _description = "Test transaction";
+    private int _cents;
+    private DateTimeOffset _createdAt = new(2024, 1, 15, 9, 0, 0, TimeSpan.FromHours(11));
+    private string? _type;
+    private string? _accountId;
+    private string? _transferAccountId;
+    private string? _categoryId;
+
+    public TransactionBuilder Id(string id) { _id = id; return this; }
+    public TransactionBuilder Status(string status) { _status = status; return this; }
+    public TransactionBuilder Description(string description) { _description = description; return this; }
+    public TransactionBuilder Cents(int cents) { _cents = cents; return this; }
+    public TransactionBuilder CreatedAt(DateTimeOffset createdAt) { _createdAt = createdAt; return this; }
+    public TransactionBuilder Type(string? type) { _type = type; return this; }
+    public TransactionBuilder Account(string? accountId) { _accountId = accountId; return this; }
+    public TransactionBuilder TransferAccount(string? accountId) { _transferAccountId = accountId; return this; }
+    public TransactionBuilder Category(string? categoryId) { _categoryId = categoryId; return this; }
+
+    public TransactionResource Build() => new()
+    {
+        Id = _id,
+        Type = "transactions",
+        Attributes = new TransactionAttributes
+        {
+            Status = _status,
+            Description = _description,
+            Amount = new MoneyObject
+            {
+                CurrencyCode = "AUD",
+                Value = (_cents / 100m).ToString("0.00", CultureInfo.InvariantCulture),
+                ValueInBaseUnits = _cents,
+            },
+            CreatedAt = _createdAt,
+            TransactionType = _type,
+        },
+        Relationships = new TransactionRelationships
+        {
+            Account = AccountRelationship(_accountId),
+            TransferAccount = AccountRelationship(_transferAccountId),
+            Category = _categoryId is null ? null : new TransactionCategoryRelationship
+            {
+                Data = new CategoryResourceIdentifier { Type = "categories", Id = _categoryId },
+            },
+        },
+    };
+
+    private static TransactionAccountRelationship? AccountRelationship(string? accountId) =>
+        accountId is null ? null : new TransactionAccountRelationship
+        {
+            Data = new Resource { Id = accountId, Type = "accounts" },
+        };
+}
