@@ -9,6 +9,9 @@ namespace Updog.WebApp.Pages;
 
 public partial class HomeLoan
 {
+    // Up Bank launched in 2018; avoids sending DateTimeOffset.MinValue as filter[since].
+    private static readonly DateTimeOffset HistoryFloor = new(2018, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     [Inject] public NavigationManager NavigationManager { get; set; } = null!;
 
     private AccountResource _homeLoanAccount = null!;
@@ -50,7 +53,7 @@ public partial class HomeLoan
             }
             _homeLoanAccount = homeLoanAccount;
 
-            _homeLoanTransactions = (await AppState.DataSource.GetTransactionsAsync(accountId: homeLoanAccount.Id, ct: ct)).ToList();
+            _homeLoanTransactions = (await AppState.DataSource.GetTransactionsAsync(since: HistoryFloor, accountId: homeLoanAccount.Id, ct: ct)).ToList();
             _homeLoanTransactions.Reverse();
 
             var totalDrawdown = _homeLoanTransactions

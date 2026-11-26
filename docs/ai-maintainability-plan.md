@@ -102,10 +102,9 @@ Updog.WebApp/
 - CI: add `dotnet format --verify-no-changes` step.
 - Investigate/remove `Microsoft.AspNetCore.Http.Abstractions` (replace with `System.Web.HttpUtility`/manual query building if only used for query strings). Must stay WASM-safe.
 
-## Task 9 (optional) — Area docs / skills [Haiku]
+## Task 9 — Up API notes [Haiku] — done
 
-- `docs/up-api.md`: Up API quirks used here (pagination via `links.next`, filters, HELD vs SETTLED, round-ups, internal transfers / home-loan exclusion), link to https://developer.up.com.au.
-- `.github/skills/add-insights-page/SKILL.md` (or AGENTS.md section): step-by-step recipe referencing the calculator + test pattern from Task 6.
+- `docs/up-api.md`: Up API quirks used here. (Insights-page recipe intentionally dropped.)
 
 ---
 
