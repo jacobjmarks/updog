@@ -54,8 +54,7 @@ public partial class Transactions
 
     private async Task GetAccountsAsync(CancellationToken ct = default)
     {
-        var up = AppState.UpBankApiClient;
-        _accounts = await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
+        _accounts = await AppState.DataSource.GetAccountsAsync(ct);
         StateHasChanged();
     }
 
@@ -64,6 +63,7 @@ public partial class Transactions
         _loading = true;
         try
         {
+            // Live API: server-side paging ("load more" follows API page links), not served by IUpBankDataSource.
             var up = AppState.UpBankApiClient;
             PagedResource<TransactionResource> page;
             if (!string.IsNullOrEmpty(FilterByAccountId))
@@ -100,6 +100,7 @@ public partial class Transactions
         _loading = true;
         try
         {
+            // Live API: follows the server-provided next-page link.
             var up = AppState.UpBankApiClient;
             var page = await up.GetAsync<PagedResource<TransactionResource>>(NextPageLink, DisposalToken);
 

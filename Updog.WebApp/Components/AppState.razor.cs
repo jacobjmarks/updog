@@ -17,7 +17,8 @@ public sealed partial class AppState : IDisposable
     public bool IsAuthenticated { get; private set; } = false;
     public bool UserIsLoggedIn => IsAuthenticated && DataIsLoaded;
     public UpBankApiClient UpBankApiClient { get; private set; } = null!;
-    public bool UserHasHomeLoanAccount { get; private set; } = false;
+    public string? HomeLoanAccountId { get; private set; }
+    public bool UserHasHomeLoanAccount => HomeLoanAccountId is not null;
 
     private CachedUpBankDataSource _cachedSource = new();
     public IUpBankDataSource DataSource { get; private set; } = null!;
@@ -85,7 +86,7 @@ public sealed partial class AppState : IDisposable
 
         IsAuthenticated = false;
         UpBankApiClient = null!;
-        UserHasHomeLoanAccount = false;
+        HomeLoanAccountId = null;
         DataIsLoaded = false;
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageFrom);
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
@@ -128,7 +129,7 @@ public sealed partial class AppState : IDisposable
 
         _cachedSource.IsLoaded = true;
         DataIsLoaded = true;
-        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
+        HomeLoanAccountId = accounts.FindHomeLoanAccountId();
         SetStatus(null);
     }
 
@@ -181,7 +182,7 @@ public sealed partial class AppState : IDisposable
         await TagCache.SaveAsync(tags, ct);
         _cachedSource.Tags = tags;
 
-        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
+        HomeLoanAccountId = accounts.FindHomeLoanAccountId();
         SetStatus(null);
     }
 
@@ -227,9 +228,9 @@ public sealed partial class AppState : IDisposable
         await TryLoadFromCacheAsync();
 
         if (DataIsLoaded)
-            UserHasHomeLoanAccount = _cachedSource.Accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
+            HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
         else
-            UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, ct: ct)).Data.Any();
+            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, ct: ct)).Data.FirstOrDefault()?.Id;
 
         StateHasChanged();
     }

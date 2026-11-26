@@ -34,6 +34,7 @@ public partial class Categories
 
         try
         {
+            // Raw viewer: forceRefresh must hit the live API, not the app's own cache.
             var client = AppState.UpBankApiClient;
             _all = forceRefresh
                 ? await CacheService.RefreshAsync(token => GetAllCategoriesAsync(client, token), ct)

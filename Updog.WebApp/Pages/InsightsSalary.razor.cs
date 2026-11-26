@@ -82,11 +82,7 @@ public partial class InsightsSalary
             var allTransactions = (await AppState.DataSource.GetTransactionsAsync(since: sixMonthsAgo, ct: ct)).ToList();
             ct.ThrowIfCancellationRequested();
 
-            var up = AppState.UpBankApiClient;
-            var homeLoanAccountId = (await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
-                .FirstOrDefault(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
-
-            _transactions = [.. allTransactions.Where(t => !t.IsInternal(homeLoanAccountId))];
+            _transactions = [.. allTransactions.Where(t => !t.IsInternal(AppState.HomeLoanAccountId))];
         }
         finally
         {

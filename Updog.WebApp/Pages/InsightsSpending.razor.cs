@@ -178,11 +178,7 @@ public partial class InsightsSpending
             var allTransactions = (await AppState.DataSource.GetTransactionsAsync(since, until, ct: ct)).ToList();
             ct.ThrowIfCancellationRequested();
 
-            var up = AppState.UpBankApiClient;
-            var homeLoanAccountId = (await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
-                .FirstOrDefault(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
-
-            _spendableTransactions = [.. allTransactions.Where(t => !t.IsInternal(homeLoanAccountId))];
+            _spendableTransactions = [.. allTransactions.Where(t => !t.IsInternal(AppState.HomeLoanAccountId))];
 
             var tags = _spendableTransactions
                 .SelectMany(t => t.Relationships?.Tags?.Data ?? [])

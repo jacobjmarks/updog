@@ -42,7 +42,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 
 1. `AppState` validates the API key (`PingAsync`), then loads accounts/transactions/categories/tags from caches or via `FullRefreshAsync`/`PartialRefreshAsync`.
 2. Pages inherit `AuthenticatedPageBase`, override `OnAuthenticatedInitializedAsync(CancellationToken ct)`, and use `DisposalToken` for cancellation.
-3. Read data via `AppState.DataSource` (`IUpBankDataSource`). Prefer it over calling `AppState.UpBankApiClient` directly from pages.
+3. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
 
 ## Conventions
 
