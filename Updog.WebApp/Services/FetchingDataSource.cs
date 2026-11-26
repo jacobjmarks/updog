@@ -49,33 +49,6 @@ public sealed class FetchingDataSource(
     public Task<IReadOnlyList<TagResource>> GetTagsAsync(CancellationToken ct = default) =>
         cache.GetTagsAsync(ct);
 
-    public async Task MergeAndPersistTransactionsAsync(
-        IEnumerable<TransactionResource> fetched,
-        string? accountId,
-        CancellationToken ct)
-    {
-        var fetchedList = fetched.ToList();
-        if (fetchedList.Count == 0)
-            return;
-
-        var merged = MergeWithCache(fetchedList);
-        await transactionCache.SaveAsync(merged, ct);
-        cache.Transactions = merged;
-
-        var oldestFetched = fetchedList.Min(t => t.Attributes.CreatedAt);
-        if (accountId is null)
-        {
-            if (!cache.TransactionCoverageFrom.HasValue || oldestFetched < cache.TransactionCoverageFrom.Value)
-            {
-                cache.TransactionCoverageFrom = oldestFetched;
-                await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, oldestFetched);
-            }
-            return;
-        }
-
-        await SetCoverageByAccountAsync(accountId, oldestFetched);
-    }
-
     private async Task BackfillAsync(DateTimeOffset since, DateTimeOffset untilExclusive, CancellationToken ct)
     {
         // Fetch only the uncovered gap: [since, current coverage boundary).
@@ -84,7 +57,7 @@ public sealed class FetchingDataSource(
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 
-        var merged = MergeWithCache(fetched);
+        var merged = TransactionMerge.MergeBackfilled(cache.Transactions, fetched);
 
         await transactionCache.SaveAsync(merged, ct);
         await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, since);
@@ -104,20 +77,11 @@ public sealed class FetchingDataSource(
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 
-        var merged = MergeWithCache(fetched);
+        var merged = TransactionMerge.MergeBackfilled(cache.Transactions, fetched);
         await transactionCache.SaveAsync(merged, ct);
         cache.Transactions = merged;
 
         await SetCoverageByAccountAsync(accountId, since);
-    }
-
-    private List<TransactionResource> MergeWithCache(IEnumerable<TransactionResource> fetched)
-    {
-        // Backfilled items are older than existing cache — append after, deduplicating the boundary.
-        var existingIds = cache.Transactions.Select(t => t.Id).ToHashSet();
-        return cache.Transactions
-            .Concat(fetched.Where(t => !existingIds.Contains(t.Id)))
-            .ToList();
     }
 
     private async Task<DateTimeOffset?> GetCoverageByAccountAsync(string accountId)
