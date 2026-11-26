@@ -103,8 +103,8 @@ public sealed partial class AppState : IDisposable
         var transactions = await UpBankApiClient.GetAllTransactionsAsync(filterSince: transactionSince, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await TransactionCache.SaveAsync(transactions, ct);
-        await LocalStorageService.        SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
-                await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
+        await LocalStorageService.SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
+        await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
         _cachedSource.Transactions = transactions;
         _cachedSource.TransactionCoverageFrom = transactionSince;
 
