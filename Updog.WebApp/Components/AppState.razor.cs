@@ -34,6 +34,7 @@ public sealed partial class AppState : IDisposable
     [Inject] private ResourceCacheService<CategoryResource> CategoryCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TagResource> TagCache { get; set; } = null!;
 
+    private DataSyncService _sync = null!;
     private bool _initialisingFromCache;
 
     protected override async Task OnInitializedAsync()
@@ -86,6 +87,7 @@ public sealed partial class AppState : IDisposable
 
         IsAuthenticated = false;
         UpBankApiClient = null!;
+        _sync = null!;
         HomeLoanAccountId = null;
         DataIsLoaded = false;
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageFrom);
@@ -99,119 +101,23 @@ public sealed partial class AppState : IDisposable
 
     public async Task FullRefreshAsync(CancellationToken ct = default)
     {
-        SetStatus("Fetching transactions…");
-        var transactionSince = DateTimeOffset.UtcNow.AddMonths(-12);
-        var transactions = await UpBankApiClient.GetAllTransactionsAsync(filterSince: transactionSince, ct: ct).ToListAsync(ct);
-        ct.ThrowIfCancellationRequested();
-        await TransactionCache.SaveAsync(transactions, ct);
-        await LocalStorageService.SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
-        await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
-        _cachedSource.Transactions = transactions;
-        _cachedSource.TransactionCoverageFrom = transactionSince;
-
-        SetStatus("Fetching accounts…");
-        var accounts = await UpBankApiClient.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
-        ct.ThrowIfCancellationRequested();
-        await AccountCache.SaveAsync(accounts, ct);
-        _cachedSource.Accounts = accounts;
-
-        SetStatus("Fetching categories…");
-        var categories = (await UpBankApiClient.GetCategoriesAsync(ct: ct)).ToList();
-        ct.ThrowIfCancellationRequested();
-        await CategoryCache.SaveAsync(categories, ct);
-        _cachedSource.Categories = categories;
-
-        SetStatus("Fetching tags…");
-        var tags = await UpBankApiClient.GetAllTagsAsync(ct: ct).ToListAsync(ct);
-        ct.ThrowIfCancellationRequested();
-        await TagCache.SaveAsync(tags, ct);
-        _cachedSource.Tags = tags;
-
-        _cachedSource.IsLoaded = true;
-        DataIsLoaded = true;
-        HomeLoanAccountId = accounts.FindHomeLoanAccountId();
-        SetStatus(null);
+        await _sync.FullRefreshAsync(ct);
+        CompleteRefresh();
     }
 
     public async Task PartialRefreshAsync(CancellationToken ct = default)
     {
-        if (_cachedSource.Transactions.Count == 0)
-        {
-            await FullRefreshAsync(ct);
-            return;
-        }
+        await _sync.PartialRefreshAsync(ct);
+        CompleteRefresh();
+    }
 
-        SetStatus("Fetching recent transactions…");
-        var existing = _cachedSource.Transactions;
-        var existingIds = existing.Select(t => t.Id).ToHashSet();
-        var oldestHeld = existing
-            .Where(t => t.Attributes.Status == TransactionStatuses.Held)
-            .MinBy(t => t.Attributes.CreatedAt);
-
-        var fetched = new List<TransactionResource>();
-        await foreach (var t in UpBankApiClient.GetAllTransactionsAsync(ct: ct).WithCancellation(ct))
-        {
-            fetched.Add(t);
-            bool hitStableCache = existingIds.Contains(t.Id) && t.Attributes.Status == TransactionStatuses.Settled;
-            bool pastOldestHeld = oldestHeld is not null && t.Attributes.CreatedAt <= oldestHeld.Attributes.CreatedAt;
-            if (hitStableCache || pastOldestHeld)
-                break;
-        }
-
-        var fetchedIds = fetched.Select(t => t.Id).ToHashSet();
-        var merged = fetched.Concat(existing.Where(t => !fetchedIds.Contains(t.Id))).ToList();
-        ct.ThrowIfCancellationRequested();
-        await TransactionCache.SaveAsync(merged, ct);
-        _cachedSource.Transactions = merged;
-
-        SetStatus("Fetching accounts…");
-        var accounts = await UpBankApiClient.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
-        ct.ThrowIfCancellationRequested();
-        await AccountCache.SaveAsync(accounts, ct);
-        _cachedSource.Accounts = accounts;
-
-        SetStatus("Fetching categories…");
-        var categories = (await UpBankApiClient.GetCategoriesAsync(ct: ct)).ToList();
-        ct.ThrowIfCancellationRequested();
-        await CategoryCache.SaveAsync(categories, ct);
-        _cachedSource.Categories = categories;
-
-        SetStatus("Fetching tags…");
-        var tags = await UpBankApiClient.GetAllTagsAsync(ct: ct).ToListAsync(ct);
-        ct.ThrowIfCancellationRequested();
-        await TagCache.SaveAsync(tags, ct);
-        _cachedSource.Tags = tags;
-
-        HomeLoanAccountId = accounts.FindHomeLoanAccountId();
+    private void CompleteRefresh()
+    {
+        if (_cachedSource.IsLoaded)
+            DataIsLoaded = true;
+        HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
         SetStatus(null);
     }
-
-    private async Task<bool> TryLoadFromCacheAsync()
-    {
-        var accountsTask = AccountCache.TryGetCachedAsync();
-        var transactionsTask = TransactionCache.TryGetCachedAsync();
-        var categoriesTask = CategoryCache.TryGetCachedAsync();
-        var tagsTask = TagCache.TryGetCachedAsync();
-        await Task.WhenAll(accountsTask, transactionsTask, categoriesTask, tagsTask);
-
-        var accounts = await accountsTask;
-        var transactions = await transactionsTask;
-        var categories = await categoriesTask;
-        var tags = await tagsTask;
-
-        if (accounts is null || transactions is null || categories is null || tags is null)
-            return false;
-
-        _cachedSource.Accounts = accounts;
-        _cachedSource.Transactions = transactions;
-        _cachedSource.Categories = categories;
-        _cachedSource.Tags = tags;
-        _cachedSource.TransactionCoverageFrom = await LocalStorageService.GetItemAsync<DateTimeOffset?>(StorageKeys.TransactionsCoverageFrom);
-        _cachedSource.IsLoaded = true;
-        DataIsLoaded = true;
-        return true;
-    }
-
     private void SetStatus(string? status)
     {
         DataLoadStatus = status;
@@ -225,7 +131,10 @@ public sealed partial class AppState : IDisposable
         _cachedSource = new();
         DataSource = new FetchingDataSource(_cachedSource, UpBankApiClient, TransactionCache, LocalStorageService);
 
-        await TryLoadFromCacheAsync();
+        _sync = new(UpBankApiClient, _cachedSource, TransactionCache, AccountCache, CategoryCache, TagCache, LocalStorageService, SetStatus);
+
+        if (await _sync.TryLoadFromCacheAsync())
+            DataIsLoaded = true;
 
         if (DataIsLoaded)
             HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
