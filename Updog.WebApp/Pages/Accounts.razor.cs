@@ -34,7 +34,7 @@ public partial class Accounts
                     else
                         _savers.Add(account);
                 }
-                else if (account.Attributes.AccountType == "HOME_LOAN")
+                else if (account.Attributes.AccountType == AccountTypes.HomeLoan)
                 {
                     _homeLoanAccount = account;
                 }

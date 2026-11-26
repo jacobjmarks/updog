@@ -43,7 +43,7 @@ public partial class HomeLoan
             var up = AppState.UpBankApiClient;
             var accounts = (await up.GetAccountsAsync(pageSize: 100, ct: ct)).Data;
 
-            var homeLoanAccount = accounts.FirstOrDefault(a => a.Attributes.AccountType == "HOME_LOAN");
+            var homeLoanAccount = accounts.FirstOrDefault(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
             if (homeLoanAccount == null)
             {
                 NavigationManager.NavigateTo("");

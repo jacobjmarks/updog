@@ -57,7 +57,7 @@ public partial class Transactions
         {
             var client = AppState.UpBankApiClient;
             var accounts = await client.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
-            _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+            _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
 
             _all = forceRefresh
                 ? await CacheService.RefreshAsync(token => client.GetAllTransactionsAsync(ct: token), ct)

@@ -8,7 +8,7 @@ namespace Updog.WebApp.Pages;
 public partial class InsightsSalary
 {
     private const int MaxPeriodsToLoad = 3;
-    private const string SalaryTransactionType = "Salary";
+    private const string SalaryTransactionType = TransactionTypes.Salary;
     private const string UncategorizedBucket = "uncategorized";
 
     private const string IncomeSalaryNode = "Income (Salary)";
@@ -84,7 +84,7 @@ public partial class InsightsSalary
 
             var up = AppState.UpBankApiClient;
             var homeLoanAccountId = (await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
-                .FirstOrDefault(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+                .FirstOrDefault(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
 
             _transactions = [.. allTransactions.Where(t => !t.IsInternal(homeLoanAccountId))];
         }

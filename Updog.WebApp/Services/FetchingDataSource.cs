@@ -10,9 +10,6 @@ public sealed class FetchingDataSource(
     ResourceCacheService<TransactionResource> transactionCache,
     LocalStorageService localStorage) : IUpBankDataSource
 {
-    public const string CoverageFromStorageKey = "transactions-coverage-from";
-    public const string CoverageByAccountStorageKey = "transactions-coverage-by-account";
-
     private Dictionary<string, DateTimeOffset>? _coverageByAccount;
 
     public CachedUpBankDataSource Cache => cache;
@@ -71,7 +68,7 @@ public sealed class FetchingDataSource(
             if (!cache.TransactionCoverageFrom.HasValue || oldestFetched < cache.TransactionCoverageFrom.Value)
             {
                 cache.TransactionCoverageFrom = oldestFetched;
-                await localStorage.SetItemAsync(CoverageFromStorageKey, oldestFetched);
+                await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, oldestFetched);
             }
             return;
         }
@@ -90,7 +87,7 @@ public sealed class FetchingDataSource(
         var merged = MergeWithCache(fetched);
 
         await transactionCache.SaveAsync(merged, ct);
-        await localStorage.SetItemAsync(CoverageFromStorageKey, since);
+        await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, since);
         cache.Transactions = merged;
         cache.TransactionCoverageFrom = since;
     }
@@ -127,7 +124,7 @@ public sealed class FetchingDataSource(
     {
         if (_coverageByAccount is null)
         {
-            _coverageByAccount = await localStorage.GetItemAsync<Dictionary<string, DateTimeOffset>>(CoverageByAccountStorageKey)
+            _coverageByAccount = await localStorage.GetItemAsync<Dictionary<string, DateTimeOffset>>(StorageKeys.TransactionsCoverageByAccount)
                 ?? [];
         }
 
@@ -140,6 +137,6 @@ public sealed class FetchingDataSource(
             _coverageByAccount = [];
 
         _coverageByAccount[accountId] = since;
-        await localStorage.SetItemAsync(CoverageByAccountStorageKey, _coverageByAccount);
+        await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageByAccount, _coverageByAccount);
     }
 }

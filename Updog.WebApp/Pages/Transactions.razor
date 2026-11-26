@@ -65,7 +65,7 @@
                                     case "BPAY Payment":
                                         <MudText Inline="true" Typo="Typo.caption">BPAY</MudText>
                                         break;
-                                    case "Salary":
+                                    case TransactionTypes.Salary:
                                         <MudIcon Icon="@Icons.Material.Filled.Mail" />
                                         break;
                                     case "Interest":
@@ -106,7 +106,7 @@
                                 @context.Attributes.Amount.ToDisplayString()
                             </MudText>
 
-                            @if (context.Attributes.Status == "HELD")
+                            @if (context.Attributes.Status == TransactionStatuses.Held)
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-disabled">PENDING</MudText>
                             }

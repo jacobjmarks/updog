@@ -37,8 +37,8 @@ public sealed partial class AppState : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        var apiKey = await LocalStorageService.GetItemAsync<string>("api-key")
-            ?? await SessionStorageService.GetItemAsync<string>("api-key");
+        var apiKey = await LocalStorageService.GetItemAsync<string>(StorageKeys.ApiKey)
+            ?? await SessionStorageService.GetItemAsync<string>(StorageKeys.ApiKey);
 
         if (!string.IsNullOrEmpty(apiKey))
         {
@@ -69,9 +69,9 @@ public sealed partial class AppState : IDisposable
             return false;
 
         if (rememberMe)
-            await LocalStorageService.SetItemAsync("api-key", apiKey);
+            await LocalStorageService.SetItemAsync(StorageKeys.ApiKey, apiKey);
         else
-            await SessionStorageService.SetItemAsync("api-key", apiKey);
+            await SessionStorageService.SetItemAsync(StorageKeys.ApiKey, apiKey);
 
         await LoginInternalAsync(apiKey, ct);
         return true;
@@ -79,16 +79,16 @@ public sealed partial class AppState : IDisposable
 
     public async Task LogoutAsync()
     {
-        await LocalStorageService.RemoveItemAsync("api-key");
-        await SessionStorageService.RemoveItemAsync("api-key");
+        await LocalStorageService.RemoveItemAsync(StorageKeys.ApiKey);
+        await SessionStorageService.RemoveItemAsync(StorageKeys.ApiKey);
         await Task.WhenAll(ResourceCaches.Select(c => c.ClearAsync()));
 
         IsAuthenticated = false;
         UpBankApiClient = null!;
         UserHasHomeLoanAccount = false;
         DataIsLoaded = false;
-        await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageFromStorageKey);
-        await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageByAccountStorageKey);
+        await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageFrom);
+        await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
         _cachedSource = new();
         DataSource = _cachedSource;
         StateHasChanged();
@@ -103,8 +103,8 @@ public sealed partial class AppState : IDisposable
         var transactions = await UpBankApiClient.GetAllTransactionsAsync(filterSince: transactionSince, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await TransactionCache.SaveAsync(transactions, ct);
-        await LocalStorageService.SetItemAsync(FetchingDataSource.CoverageFromStorageKey, transactionSince);
-        await LocalStorageService.RemoveItemAsync(FetchingDataSource.CoverageByAccountStorageKey);
+        await LocalStorageService.        SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
+                await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
         _cachedSource.Transactions = transactions;
         _cachedSource.TransactionCoverageFrom = transactionSince;
 
@@ -128,7 +128,7 @@ public sealed partial class AppState : IDisposable
 
         _cachedSource.IsLoaded = true;
         DataIsLoaded = true;
-        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == "HOME_LOAN");
+        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
         SetStatus(null);
     }
 
@@ -144,14 +144,14 @@ public sealed partial class AppState : IDisposable
         var existing = _cachedSource.Transactions;
         var existingIds = existing.Select(t => t.Id).ToHashSet();
         var oldestHeld = existing
-            .Where(t => t.Attributes.Status == "HELD")
+            .Where(t => t.Attributes.Status == TransactionStatuses.Held)
             .MinBy(t => t.Attributes.CreatedAt);
 
         var fetched = new List<TransactionResource>();
         await foreach (var t in UpBankApiClient.GetAllTransactionsAsync(ct: ct).WithCancellation(ct))
         {
             fetched.Add(t);
-            bool hitStableCache = existingIds.Contains(t.Id) && t.Attributes.Status == "SETTLED";
+            bool hitStableCache = existingIds.Contains(t.Id) && t.Attributes.Status == TransactionStatuses.Settled;
             bool pastOldestHeld = oldestHeld is not null && t.Attributes.CreatedAt <= oldestHeld.Attributes.CreatedAt;
             if (hitStableCache || pastOldestHeld)
                 break;
@@ -181,7 +181,7 @@ public sealed partial class AppState : IDisposable
         await TagCache.SaveAsync(tags, ct);
         _cachedSource.Tags = tags;
 
-        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == "HOME_LOAN");
+        UserHasHomeLoanAccount = accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
         SetStatus(null);
     }
 
@@ -205,7 +205,7 @@ public sealed partial class AppState : IDisposable
         _cachedSource.Transactions = transactions;
         _cachedSource.Categories = categories;
         _cachedSource.Tags = tags;
-        _cachedSource.TransactionCoverageFrom = await LocalStorageService.GetItemAsync<DateTimeOffset?>(FetchingDataSource.CoverageFromStorageKey);
+        _cachedSource.TransactionCoverageFrom = await LocalStorageService.GetItemAsync<DateTimeOffset?>(StorageKeys.TransactionsCoverageFrom);
         _cachedSource.IsLoaded = true;
         DataIsLoaded = true;
         return true;
@@ -227,9 +227,9 @@ public sealed partial class AppState : IDisposable
         await TryLoadFromCacheAsync();
 
         if (DataIsLoaded)
-            UserHasHomeLoanAccount = _cachedSource.Accounts.Any(a => a.Attributes.AccountType == "HOME_LOAN");
+            UserHasHomeLoanAccount = _cachedSource.Accounts.Any(a => a.Attributes.AccountType == AccountTypes.HomeLoan);
         else
-            UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: "HOME_LOAN", ct: ct)).Data.Any();
+            UserHasHomeLoanAccount = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, ct: ct)).Data.Any();
 
         StateHasChanged();
     }

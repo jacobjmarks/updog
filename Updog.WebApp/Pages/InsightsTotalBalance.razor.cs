@@ -49,7 +49,7 @@ public partial class InsightsTotalBalance
             var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
 
             var accounts = (await AppState.DataSource.GetAccountsAsync(ct)).ToList();
-            var homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+            var homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
             var relevantAccounts = accounts.Where(a => a.Id != homeLoanAccountId).ToList();
 
             var currentTotalCents = relevantAccounts.Sum(a => (long)a.Attributes.Balance.ValueInBaseUnits);

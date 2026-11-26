@@ -180,7 +180,7 @@ public partial class InsightsSpending
 
             var up = AppState.UpBankApiClient;
             var homeLoanAccountId = (await up.GetAllAccountsAsync(ct: ct).ToListAsync(ct))
-                .FirstOrDefault(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+                .FirstOrDefault(a => a.Attributes.AccountType == AccountTypes.HomeLoan)?.Id;
 
             _spendableTransactions = [.. allTransactions.Where(t => !t.IsInternal(homeLoanAccountId))];
 

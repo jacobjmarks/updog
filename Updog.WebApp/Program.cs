@@ -28,9 +28,9 @@ void AddSingletonCacheService<T>(string key) where T : Resource
     builder.Services.AddSingleton<IResourceCacheService>(sp => sp.GetRequiredService<ResourceCacheService<T>>());
 }
 
-AddSingletonCacheService<TransactionResource>("transactions");
-AddSingletonCacheService<AccountResource>("accounts");
-AddSingletonCacheService<CategoryResource>("categories");
-AddSingletonCacheService<TagResource>("tags");
+AddSingletonCacheService<TransactionResource>(StorageKeys.TransactionsCache);
+AddSingletonCacheService<AccountResource>(StorageKeys.AccountsCache);
+AddSingletonCacheService<CategoryResource>(StorageKeys.CategoriesCache);
+AddSingletonCacheService<TagResource>(StorageKeys.TagsCache);
 
 await builder.Build().RunAsync();
