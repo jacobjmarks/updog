@@ -40,7 +40,7 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 ## HELD vs SETTLED
 - Constants: `TransactionStatuses.Held` / `Settled` (`UpConstants.cs`).
 - UI shows HELD rows with a "PENDING" caption (`Pages/Transactions.razor`).
-- `PartialRefreshAsync` scans newest-first and stops when:
+- `DataSyncService.PartialRefreshAsync` (rules in `TransactionMerge`) scans newest-first and stops when:
   - a fetched item is already cached **and** SETTLED (`hitStableCache`), or
   - an item is at or older than the oldest cached HELD (`pastOldestHeld`).
 - Only SETTLED cache hits count as stable, so HELD items are re-fetched. Reason is inferred, not commented in code: pending amounts/status can change before settling.
@@ -64,11 +64,10 @@ localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>
 - `transactions-coverage-by-account`: map of accountId → oldest covered date.
 
 Flows:
-- **Startup/login**: `TryLoadFromCacheAsync` loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync`.
+- **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync`.
 - **FullRefresh**: transactions since now minus 12 months (no `until`), then accounts, categories, tags. Sets global coverage, clears per-account coverage.
 - **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch with the stop rules above, then full accounts/categories/tags. Coverage unchanged.
 - **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
-- `FetchingDataSource.MergeAndPersistTransactionsAsync` is public but has no callers (dead code).
 - **Logout**: clears all four caches, `api-key`, and both coverage keys.
 - `filter[until]` inclusive vs exclusive is `[unverified]`. Overlap is harmless because merge dedupes by id.
 

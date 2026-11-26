@@ -28,19 +28,20 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 - `Updog.Core/` — no Blazor dependencies.
   - `UpBankApiClient.cs` — HTTP client for the Up API (paging, filters, JSON options).
   - `IUpBankDataSource.cs`, `LiveUpBankDataSource.cs` — data-source abstraction.
+  - `TransactionMerge.cs` — pure partial-refresh stop rules and transaction merge ordering (unit-tested).
   - `Models/` — API resource models (`TransactionResource`, `AccountResource`, `MoneyObject`, ...).
   - `Extensions/` — helpers.
 - `Updog.WebApp/`
   - `Program.cs` — DI registration, en-AU culture.
-  - `Components/` — `AppState` (cascading; login + data loading/refresh), `AuthenticatedPageBase`, `EnsureAuthenticated`, shared dialogs.
+  - `Components/` — `AppState` (cascading; auth/session state, `HomeLoanAccountId`; delegates data loading to `DataSyncService`), `AuthenticatedPageBase`, `EnsureAuthenticated`, shared dialogs.
   - `Layout/` — `MainLayout` (nav menu, theme toggle, logout).
   - `Pages/` — routable pages (`.razor` markup + `.razor.cs` code-behind). `Pages/Debug/` = raw resource viewers.
-  - `Services/` — browser storage wrappers, `ResourceCacheService<T>` (gzip+base64 in localStorage), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).
+  - `Services/` — `DataSyncService` (plain class: `TryLoadFromCacheAsync`/`FullRefreshAsync`/`PartialRefreshAsync`, reports progress via `Action<string?>`), browser storage wrappers (`BrowserStorageService` base; `LocalStorageService`/`SessionStorageService`), `ResourceCacheService<T>` (gzip+base64 in localStorage), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).
   - `wwwroot/` — static assets, `index.html`, `404.html` (GitHub Pages SPA fallback).
 
 ## Data flow
 
-1. `AppState` validates the API key (`PingAsync`), then loads accounts/transactions/categories/tags from caches or via `FullRefreshAsync`/`PartialRefreshAsync`.
+1. `AppState` validates the API key (`PingAsync`), then loads accounts/transactions/categories/tags from caches or via `FullRefreshAsync`/`PartialRefreshAsync`; `AppState` delegates these to `DataSyncService` (created per login) and then updates `DataIsLoaded`/`HomeLoanAccountId`.
 2. Pages inherit `AuthenticatedPageBase`, override `OnAuthenticatedInitializedAsync(CancellationToken ct)`, and use `DisposalToken` for cancellation.
 3. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
 
