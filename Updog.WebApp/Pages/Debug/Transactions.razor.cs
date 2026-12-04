@@ -55,10 +55,10 @@ public partial class Transactions
 
         try
         {
-            var client = AppState.UpBankApiClient;
-            var accounts = await client.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
-            _homeLoanAccountId = accounts.Find(a => a.Attributes.AccountType == "HOME_LOAN")?.Id;
+            _homeLoanAccountId = AppState.HomeLoanAccountId;
 
+            // Raw viewer: the cache/forceRefresh below must hit the live API, not the app's own cache.
+            var client = AppState.UpBankApiClient;
             _all = forceRefresh
                 ? await CacheService.RefreshAsync(token => client.GetAllTransactionsAsync(ct: token), ct)
                 : await CacheService.GetOrRefreshAsync(token => client.GetAllTransactionsAsync(ct: token), ct);

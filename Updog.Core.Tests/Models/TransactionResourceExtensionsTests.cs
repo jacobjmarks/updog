@@ -1,0 +1,61 @@
+using Updog.Core.Models;
+using Updog.Core.Tests.TestData;
+
+namespace Updog.Core.Tests.Models;
+
+public sealed class TransactionResourceExtensionsTests
+{
+    private const string HomeLoan = "home-loan";
+    private const string Spending = "spending";
+
+    [Fact]
+    public void IsInternal_PaymentsFromHomeLoanAccount_AreInternal()
+    {
+        var txn = new TransactionBuilder().Account(HomeLoan).Type("Card Purchase").Build();
+
+        Assert.True(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_TransferIntoHomeLoan_IsNotInternal()
+    {
+        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type("Transfer").Build();
+
+        Assert.False(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_TransferIntoHomeLoan_TakesPrecedenceOverTransferType()
+    {
+        var txn = new TransactionBuilder().Account(HomeLoan).TransferAccount(HomeLoan).Type("Transfer").Build();
+
+        Assert.False(txn.IsInternal(HomeLoan));
+    }
+
+    [Theory]
+    [InlineData("Interest")]
+    [InlineData("Transfer")]
+    public void IsInternal_InterestAndTransferTypes_AreInternal(string type)
+    {
+        var txn = new TransactionBuilder().Account(Spending).TransferAccount("other-account").Type(type).Build();
+
+        Assert.True(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_OrdinaryCardPurchase_IsNotInternal()
+    {
+        var txn = new TransactionBuilder().Account(Spending).Type("Card Purchase").Build();
+
+        Assert.False(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_TransactionWithoutRelationships_UsesTypeOnly()
+    {
+        var transfer = new TransactionBuilder().Type("Transfer").Build();
+        transfer.Relationships = null;
+
+        Assert.True(transfer.IsInternal(HomeLoan));
+    }
+}

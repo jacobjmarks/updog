@@ -1,0 +1,30 @@
+@namespace Updog.WebApp.Pages
+@page "/login"
+
+<PageTitle>Login | updog</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="px-0">
+    <MudPaper Class="pa-6" Elevation="1">
+        <MudStack>
+            <h1>Login</h1>
+            <MudForm @ref="loginForm">
+                <MudStack>
+                    <MudText Typo="Typo.body2">Please enter your Up Personal Access Token</MudText>
+                    <MudTextField @bind-Value="InputValue" Required=true Disabled="@_loggingIn"
+                        Error="@_tokenError" ErrorText="@_tokenErrorText"
+                        Placeholder="up:yeah:" InputType="InputType.Password" />
+                    <MudCheckBox @bind-Value="RememberMe" Size="Size.Small">Remember me</MudCheckBox>
+                    <MudButton OnClick="OnLoginButtonClicked" Disabled="@_loggingIn" Variant="Variant.Filled"
+                        Color="Color.Primary">
+                        Continue
+                    </MudButton>
+                    <div class="d-flex align-center">
+                        <MudLink Typo="Typo.caption" Href="https://api.up.com.au/" Target="_blank">
+                            Don't have a token?
+                        </MudLink>
+                    </div>
+                </MudStack>
+            </MudForm>
+        </MudStack>
+    </MudPaper>
+</MudContainer>

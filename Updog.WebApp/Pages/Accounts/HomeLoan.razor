@@ -1,0 +1,64 @@
+@namespace Updog.WebApp.Pages
+@using Updog.Core.Models
+@inherits Updog.WebApp.Components.AuthenticatedPageBase
+
+@page "/home-loan"
+
+<EnsureAuthenticated>
+    <PageTitle>Home Loan | updog</PageTitle>
+
+    <h1 Class="mb-4">Home Loan</h1>
+
+    <MudStack>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <MudPaper Class="pa-4">
+                <div style="display:flex; flex-wrap:nowrap; justify-content:space-evenly; align-items:center; width:100%">
+                    @Stat("Drawdown", _totalDrawdown)
+                    @Op("\u2212")
+                    @Stat("Repayments", _totalRepayments)
+                    @Op("+")
+                    @Stat("Interest", _totalInterest)
+                    @Op("=")
+                    @Stat("Balance", _homeLoanAccount.Attributes.Balance.ToDisplayString())
+                </div>
+            </MudPaper>
+            <MudPaper Class="pa-4">
+                <MudStack>
+                    <MudText Typo="Typo.h6">Balance</MudText>
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%" ChartSeries="@_balanceChartSeries"
+                              ChartOptions="@_balanceChartOptions" />
+                </MudStack>
+            </MudPaper>
+            <MudPaper Class="pa-4">
+                <MudStack>
+                    <MudText Typo="Typo.h6">Interest Charged</MudText>
+                    <MudChart ChartType="ChartType.Timeseries" Width="100%" ChartSeries="@_interestChartSeries"
+                              ChartOptions="@_interestChartOptions" />
+                </MudStack>
+            </MudPaper>
+        }
+    </MudStack>
+</EnsureAuthenticated>
+
+@code {
+    private static RenderFragment Stat(string label, string value) => __builder =>
+    {
+        <MudStack Spacing="0" AlignItems="AlignItems.Center" Justify="Justify.Center">
+            <MudText Style="font-size:clamp(0.55rem, 1.8vw, 1rem); font-weight:lighter">@label</MudText>
+            <MudDivider />
+            <MudText Style="font-size:clamp(0.65rem, 3.2vw, 1.25rem)">@value</MudText>
+        </MudStack>
+    };
+
+    private static RenderFragment Op(string symbol) => __builder =>
+    {
+        <MudText Style="font-size:clamp(0.8rem, 3.2vw, 1.5rem); font-family:sans-serif; padding:0 clamp(0.15rem, 1.5vw, 1rem)">
+            @symbol</MudText>
+        }
+        ;
+    }

@@ -1,8 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <NoWarn>$(NoWarn);S1075;S3267</NoWarn>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.*" PrivateAssets="all" />
-  </ItemGroup>
-</Project>

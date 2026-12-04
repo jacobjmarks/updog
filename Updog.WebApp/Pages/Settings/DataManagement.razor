@@ -1,0 +1,55 @@
+@namespace Updog.WebApp.Pages
+@page "/data"
+@using Updog.Core.Models
+@using Updog.WebApp.Services
+@inherits Updog.WebApp.Components.AuthenticatedPageBase
+
+<PageTitle>Data Management | updog</PageTitle>
+
+<EnsureAuthenticated>
+    <h1 Class="mb-4">Data Management</h1>
+
+    @if (_refreshing)
+    {
+        <MudStack AlignItems="AlignItems.Center" Spacing="4" Class="mt-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            @if (AppState.DataLoadStatus is not null)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@AppState.DataLoadStatus</MudText>
+            }
+        </MudStack>
+    }
+    else
+    {
+        <MudStack Spacing="4">
+            <MudTable Items="_resources" Hover="true" Elevation="1">
+                <HeaderContent>
+                    <MudTh>Resource</MudTh>
+                    <MudTh>Items</MudTh>
+                    <MudTh>Last Updated</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Resource">@context.Name</MudTd>
+                    <MudTd DataLabel="Items">@context.Count.ToString("N0")</MudTd>
+                    <MudTd DataLabel="Last Updated">@(context.UpdatedAt?.ToLocalTime().ToString("f") ?? "Never")</MudTd>
+                </RowTemplate>
+            </MudTable>
+
+            <MudStack Row="true" Spacing="2" Class="mt-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnFullRefreshClicked"
+                           StartIcon="@Icons.Material.Filled.Refresh">
+                    Full Refresh
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnQuickUpdateClicked"
+                           StartIcon="@Icons.Material.Filled.Sync">
+                    Quick Update
+                </MudButton>
+            </MudStack>
+
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Quick Update fetches recent and in-flight transactions without re-downloading everything.
+                Full Refresh clears all cached data and re-fetches from scratch.
+            </MudText>
+        </MudStack>
+    }
+</EnsureAuthenticated>

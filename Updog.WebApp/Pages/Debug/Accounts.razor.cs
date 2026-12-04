@@ -35,6 +35,7 @@ public partial class Accounts
 
         try
         {
+            // Raw viewer: forceRefresh must hit the live API, not the app's own cache.
             var client = AppState.UpBankApiClient;
             _all = forceRefresh
                 ? await CacheService.RefreshAsync(token => client.GetAllAccountsAsync(ct: token), ct)
