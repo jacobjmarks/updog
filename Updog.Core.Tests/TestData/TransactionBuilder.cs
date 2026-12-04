@@ -11,6 +11,7 @@ public sealed class TransactionBuilder
     private string _description = "Test transaction";
     private int _cents;
     private DateTimeOffset _createdAt = new(2024, 1, 15, 9, 0, 0, TimeSpan.FromHours(11));
+    private DateTimeOffset? _settledAt;
     private string? _type;
     private string? _accountId;
     private string? _transferAccountId;
@@ -23,6 +24,7 @@ public sealed class TransactionBuilder
     public TransactionBuilder Description(string description) { _description = description; return this; }
     public TransactionBuilder Cents(int cents) { _cents = cents; return this; }
     public TransactionBuilder CreatedAt(DateTimeOffset createdAt) { _createdAt = createdAt; return this; }
+    public TransactionBuilder SettledAt(DateTimeOffset? settledAt) { _settledAt = settledAt; return this; }
     public TransactionBuilder Type(string? type) { _type = type; return this; }
     public TransactionBuilder Account(string? accountId) { _accountId = accountId; return this; }
     public TransactionBuilder TransferAccount(string? accountId) { _transferAccountId = accountId; return this; }
@@ -46,6 +48,7 @@ public sealed class TransactionBuilder
                 ValueInBaseUnits = _cents,
             },
             CreatedAt = _createdAt,
+            SettledAt = _settledAt,
             TransactionType = _type,
         },
         Relationships = new TransactionRelationships

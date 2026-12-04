@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using MudBlazor.Charts;
 using Updog.Core;
+using Updog.Core.Insights;
 using Updog.Core.Models;
 using Updog.WebApp.Components;
 
@@ -56,77 +57,27 @@ public partial class HomeLoan
             _homeLoanTransactions = (await AppState.DataSource.GetTransactionsAsync(since: HistoryFloor, accountId: homeLoanAccount.Id, ct: ct)).ToList();
             _homeLoanTransactions.Reverse();
 
-            var totalDrawdown = _homeLoanTransactions
-                .Where(t => t.Attributes.Amount.ValueInBaseUnits < 0
-                    && t.Attributes.TransactionType != "Interest")
-                .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
-            _totalDrawdown = totalDrawdown.ToString("C");
-
-            var totalRepayments = _homeLoanTransactions
-                .Where(t => t.Attributes.Amount.ValueInBaseUnits > 0)
-                .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
-            _totalRepayments = totalRepayments.ToString("C");
-
-            var totalInterest = _homeLoanTransactions
-                .Where(t => t.Attributes.TransactionType == "Interest")
-                .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
-            _totalInterest = totalInterest.ToString("C");
+            var insights = HomeLoanInsightsCalculator.Calculate(_homeLoanTransactions);
+            _totalDrawdown = insights.TotalDrawdown.ToString("C");
+            _totalRepayments = insights.TotalRepayments.ToString("C");
+            _totalInterest = insights.TotalInterest.ToString("C");
 
             ct.ThrowIfCancellationRequested();
 
             // Chart: Balance
-            _balanceChartSeries.Add(new()
-            {
-                Data = _homeLoanTransactions
-                    // .OrderBy(t => t.Attributes.SettledAt ?? t.Attributes.CreatedAt)
-                    .Aggregate(new List<(DateTimeOffset Date, decimal Value)>(), (results, t) =>
-                    {
-                        var date = t.Attributes.SettledAt ?? t.Attributes.CreatedAt;
-
-                        if (t.Attributes.TransactionType == "Drawdown"
-                        || t.Attributes.TransactionType == "Lenders Mortgage Insurance")
-                        {
-                            if (results.Count == 0)
-                                results.Add(new(date, -t.Attributes.Amount.ValueInBaseUnits));
-                            else
-                                results[0] = new(date, results[0].Value + -t.Attributes.Amount.ValueInBaseUnits);
-                        }
-                        else
-                        {
-                            var value = results.Count == 0
-                                ? -t.Attributes.Amount.ValueInBaseUnits
-                                : results[results.Count - 1].Value + -t.Attributes.Amount.ValueInBaseUnits;
-                            results.Add((date, value));
-                        }
-
-                        return results;
-                    })
-                    .Select(d => new TimeValue<double>(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
-                    .ToList(),
-            });
+            _balanceChartSeries.Add(new() { Data = ToChartData(insights.BalanceSeries) });
 
             // Chart: Interest
             _interestChartSeries.Add(new());
             _interestChartSeries.Add(new());
-            _interestChartSeries.Add(new()
-            {
-                Data = _homeLoanTransactions
-                    .Where(t => t.Attributes.TransactionType == "Interest")
-                    // .OrderBy(t => t.Attributes.SettledAt ?? t.Attributes.CreatedAt)
-                    .Aggregate(new List<(DateTimeOffset Date, decimal Value)>(), (results, t) =>
-                    {
-                        var date = t.Attributes.SettledAt ?? t.Attributes.CreatedAt;
-                        var value = -t.Attributes.Amount.ValueInBaseUnits;
-                        results.Add((date, value));
-                        return results;
-                    })
-                    .Select(d => new TimeValue<double>(d.Date.DateTime, decimal.ToDouble(d.Value / 100m)))
-                    .ToList(),
-            });
+            _interestChartSeries.Add(new() { Data = ToChartData(insights.InterestSeries) });
         }
         finally
         {
             _loading = false;
         }
     }
+
+    private static List<TimeValue<double>> ToChartData(IEnumerable<HomeLoanPoint> points) =>
+        points.Select(p => new TimeValue<double>(p.Date.DateTime, decimal.ToDouble(p.Amount))).ToList();
 }
