@@ -2,7 +2,7 @@
 
 A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API](https://developer.up.com.au). Blazor WebAssembly + MudBlazor on .NET 10.
 
-**Use it now: https://jacobjmarks.dev/updog** (no install needed; just enter an Up personal access token).
+https://jacobjmarks.dev/updog
 
 ## Privacy
 
