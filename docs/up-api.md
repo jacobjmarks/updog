@@ -3,7 +3,7 @@
 Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = not confirmed in code or Up docs.
 
 ## Access and auth
-- Base URL `https://api.up.com.au`; all paths under `api/v1/` (`Updog.Core/UpBankApiClient.cs`).
+- Base URL `https://api.up.com.au`; all paths under `api/v1/` (`Updog.Core/Api/UpBankApiClient.cs`).
 - Auth: `Authorization: Bearer <token>`, set once in the client's default headers.
 - Key check: `GET api/v1/util/ping`; success status = valid key. Run on login and on startup when a key is stored (`AppState`).
 - Key storage: localStorage `api-key` ("remember me") or sessionStorage. Never log or persist elsewhere.
@@ -39,7 +39,7 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 
 ## HELD vs SETTLED
 - Constants: `TransactionStatuses.Held` / `Settled` (`UpConstants.cs`).
-- UI shows HELD rows with a "PENDING" caption (`Pages/Transactions.razor`).
+- UI shows HELD rows with a "PENDING" caption (`Pages/Transactions/Transactions.razor`).
 - `DataSyncService.PartialRefreshAsync` (rules in `TransactionMerge`) scans newest-first and stops when:
   - a fetched item is already cached **and** SETTLED (`hitStableCache`), or
   - an item is at or older than the oldest cached HELD (`pastOldestHeld`).

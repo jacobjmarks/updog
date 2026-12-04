@@ -26,25 +26,29 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 ## Project map
 
 - `Updog.Core/` — no Blazor dependencies.
-  - `UpBankApiClient.cs` — HTTP client for the Up API (paging, filters, JSON options).
-  - `IUpBankDataSource.cs`, `LiveUpBankDataSource.cs` — data-source abstraction.
-  - `TransactionMerge.cs` — pure partial-refresh stop rules and transaction merge ordering (unit-tested).
+  - `Api/` — `UpBankApiClient`: HTTP client for the Up API (paging, filters, JSON options).
+  - `Data/` — `IUpBankDataSource`, `LiveUpBankDataSource` (data-source abstraction); `TransactionMerge` (pure partial-refresh stop rules and transaction merge ordering, unit-tested).
+  - `UpConstants.cs` — Up API value constants (`AccountTypes`, `TransactionStatuses`, `TransactionTypes`).
   - `Insights/` — pure insights calculators returning plain records (no MudBlazor types; pages map results to charts). `SalaryInsightsCalculator` (salary periods + Sankey edges), `SpendingInsightsCalculator` (filters, category buckets, monthly totals), `TotalBalanceInsightsCalculator` (in/out totals, balance-over-time series) and `HomeLoanInsightsCalculator` (drawdown/repayment/interest totals, balance + interest series), all unit-tested.
   - `Models/` — API resource models (`TransactionResource`, `AccountResource`, `MoneyObject`, ...).
   - `Extensions/` — helpers.
 - `Updog.WebApp/`
   - `Program.cs` — DI registration, en-AU culture.
-  - `Components/` — `AppState` (cascading; auth/session state, `HomeLoanAccountId`; delegates data loading to `DataSyncService`), `AuthenticatedPageBase`, `EnsureAuthenticated`, shared dialogs.
+  - `Components/` — `AuthenticatedPageBase`, `EnsureAuthenticated`, shared dialogs.
+  - `State/` — `AppState` (cascading; auth/session state, `HomeLoanAccountId`; delegates data loading to `DataSyncService`).
   - `Layout/` — `MainLayout` (nav menu, theme toggle, logout).
-  - `Pages/` — routable pages (`.razor` markup + `.razor.cs` code-behind). `Pages/Debug/` = raw resource viewers.
-  - `Services/` — `DataSyncService` (plain class: `TryLoadFromCacheAsync`/`FullRefreshAsync`/`PartialRefreshAsync`, reports progress via `Action<string?>`), browser storage wrappers (`BrowserStorageService` base; `LocalStorageService`/`SessionStorageService`), `ResourceCacheService<T>` (gzip+base64 in localStorage), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).
+  - `Pages/` — routable pages (`.razor` markup + `.razor.cs` code-behind), grouped by area: `Home`/`NotFound` at root; `Auth/` (Login, GetStarted); `Insights/` (Salary, Spending, TotalBalance, `InsightsTimeframe.cs`); `Accounts/` (Accounts, HomeLoan); `Transactions/`; `Settings/` (DataManagement, About); `Debug/` = raw resource viewers.
+  - Namespaces do not follow folders: all `Pages/*` (except `Debug/`) are `Updog.WebApp.Pages`, `State/AppState` is `Updog.WebApp.Components`, `Services/*` is `Updog.WebApp.Services`. Razor files in subfolders need `@namespace` to match.
+  - `Services/Storage/` — browser storage wrappers (`BrowserStorageService` base; `LocalStorageService`/`SessionStorageService`), `ResourceCacheService<T>` (gzip+base64 in localStorage).
+  - `Services/Data/` — `DataSyncService` (plain class: `TryLoadFromCacheAsync`/`FullRefreshAsync`/`PartialRefreshAsync`, reports progress via `Action<string?>`), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).
+  - `Services/ClipboardService.cs` — clipboard access.
   - `wwwroot/` — static assets, `index.html`, `404.html` (GitHub Pages SPA fallback).
 
 ## Data flow
 
 1. `AppState` validates the API key (`PingAsync`), then loads accounts/transactions/categories/tags from caches or via `FullRefreshAsync`/`PartialRefreshAsync`; `AppState` delegates these to `DataSyncService` (created per login) and then updates `DataIsLoaded`/`HomeLoanAccountId`.
 2. Pages inherit `AuthenticatedPageBase`, override `OnAuthenticatedInitializedAsync(CancellationToken ct)`, and use `DisposalToken` for cancellation.
-3. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
+3. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
 
 ## Conventions
 
@@ -58,7 +62,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 
 ## Adding a page
 
-1. Create `Pages/Foo.razor` (+ `Foo.razor.cs`, `partial class Foo : AuthenticatedPageBase`) with an `@page "/foo"` route.
+1. Create `Pages/<Area>/Foo.razor` (+ `Foo.razor.cs`, `partial class Foo : AuthenticatedPageBase`, `namespace Updog.WebApp.Pages;`) with `@namespace Updog.WebApp.Pages` and an `@page "/foo"` route.
 2. Load data in `OnAuthenticatedInitializedAsync` via `AppState.DataSource`.
 3. Add a `MudNavLink` in `Layout/MainLayout.razor`, using `Disabled="@(!AppState.UserIsLoggedIn)"` like the others.
 4. Verify with `dotnet build` and `dotnet test`.

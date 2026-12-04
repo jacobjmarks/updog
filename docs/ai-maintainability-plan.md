@@ -9,12 +9,12 @@ Hard constraint for every task: **app is a static Blazor WASM site (.NET 10, Mud
 ## Current-state findings (for context)
 
 - No `README.md`, `AGENTS.md`, or test project. CI runs `dotnet test` but there is nothing to test.
-- Business logic lives in page code-behind: `Pages/InsightsSalary.razor.cs` (~24KB), `Pages/InsightsSpending.razor.cs` (~14KB), `Pages/InsightsTotalBalance.razor.cs` (`ComputeInOut`), `Pages/HomeLoan.razor.cs`. Not unit-testable.
+- Business logic lives in page code-behind: `Pages/Insights/InsightsSalary.razor.cs` (~24KB), `Pages/Insights/InsightsSpending.razor.cs` (~14KB), `Pages/Insights/InsightsTotalBalance.razor.cs` (`ComputeInOut`), `Pages/Accounts/HomeLoan.razor.cs`. Not unit-testable.
 - Data access is inconsistent. `AppState.DataSource` (cached + backfilling) exists, but several pages call `AppState.UpBankApiClient` directly (live API): `InsightsSalary`, `InsightsSpending`, `HomeLoan`, `Transactions`, `Debug/*`. E.g. salary/spending pages fetch all accounts live just to find the home-loan account id.
 - Magic strings repeated across files: `"HOME_LOAN"` (8+ places), `"SETTLED"`, `"HELD"`, `"Salary"`, localStorage keys (`"api-key"`, cache keys in `Program.cs`, coverage keys in `FetchingDataSource`).
-- `Components/AppState.razor.cs` mixes auth, session storage, data sync and cache loading. `FullRefreshAsync`/`PartialRefreshAsync` duplicate the accounts/categories/tags fetch blocks. Home-loan detection is repeated 3x.
+- `State/AppState.razor.cs` mixes auth, session storage, data sync and cache loading. `FullRefreshAsync`/`PartialRefreshAsync` duplicate the accounts/categories/tags fetch blocks. Home-loan detection is repeated 3x.
 - `LocalStorageService` and `SessionStorageService` are near-identical.
-- `Pages/` is flat; insights pages use an `Insights*` name prefix instead of a folder; `InsightsTimeframe.cs` (shared model) lives in `Pages/`.
+- ~~`Pages/` is flat~~ (grouped by area in Task 7); insights pages used an `Insights*` name prefix; `InsightsTimeframe.cs` (shared model) lived in `Pages/`.
 - `Microsoft.AspNetCore.Http.Abstractions` 2.3.11 (old, server-oriented package) referenced by both projects — check what it's used for (likely `QueryString`/`QueryHelpers`).
 
 ---
@@ -52,13 +52,13 @@ Create `AGENTS.md` at repo root (and `CLAUDE.md` containing just `See AGENTS.md`
 ## Task 4 — Make all pages read via `IUpBankDataSource` [Sonnet]
 
 - Replace `AppState.UpBankApiClient` usages in pages with `AppState.DataSource` calls (`GetAccountsAsync`, `GetTransactionsAsync`, etc.). Home-loan account id should come from cached accounts — consider adding `AppState.HomeLoanAccountId` (computed once on load/refresh) and replacing `UserHasHomeLoanAccount` with `HomeLoanAccountId is not null`.
-- Exceptions to evaluate (keep live API only if genuinely needed, and add a one-line comment why): `Pages/Transactions.razor.cs` (server-side paging/"load more"), `Pages/Debug/*` (`forceRefresh` raw view), `HomeLoan` if it needs data not in the cache.
+- Exceptions to evaluate (keep live API only if genuinely needed, and add a one-line comment why): `Pages/Transactions/Transactions.razor.cs` (server-side paging/"load more"), `Pages/Debug/*` (`forceRefresh` raw view), `HomeLoan` if it needs data not in the cache.
 - If a needed query is missing from `IUpBankDataSource`, add it there and implement in `CachedUpBankDataSource` + `FetchingDataSource`.
 - Manually verify each page loads with a cached session.
 
 ## Task 5 — Slim `AppState`; extract sync logic [Sonnet]
 
-- Move `FullRefreshAsync`, `PartialRefreshAsync`, `TryLoadFromCacheAsync` into a plain C# service `Services/DataSyncService.cs` (no Blazor component dependency; takes client, caches, localStorage). `AppState` keeps auth/session state and delegates; status updates via an `Action<string?>`/`IProgress<string?>` callback.
+- Move `FullRefreshAsync`, `PartialRefreshAsync`, `TryLoadFromCacheAsync` into a plain C# service `Services/Data/DataSyncService.cs` (no Blazor component dependency; takes client, caches, localStorage). `AppState` keeps auth/session state and delegates; status updates via an `Action<string?>`/`IProgress<string?>` callback.
 - Deduplicate the accounts/categories/tags fetch block shared by full + partial refresh.
 - Move the partial-refresh merge algorithm (stop at stable settled cache / oldest HELD) and `FetchingDataSource.MergeWithCache` into pure static functions in `Updog.Core` (e.g. `TransactionMerge`) and unit-test them (HELD→SETTLED transition, duplicate ids, empty cache).
 - Optional: collapse `LocalStorageService`/`SessionStorageService` into one `BrowserStorageService` parameterised by `"localStorage"`/`"sessionStorage"` (keep two registrations or a small factory).
@@ -73,6 +73,8 @@ For each of `InsightsSalary`, `InsightsSpending`, `InsightsTotalBalance`, `HomeL
 - Do `InsightsSalary` first (largest, marked `[wip]` in git history — confirm with owner before changing behaviour).
 
 ## Task 7 — Folder restructure [Haiku]
+
+_Done: folders restructured via `git mv`; C# namespaces kept as before (Razor files use `@namespace`), routes unchanged._
 
 Proposed `Updog.WebApp` layout (move files, update namespaces + `_Imports.razor`; routes unchanged):
 
