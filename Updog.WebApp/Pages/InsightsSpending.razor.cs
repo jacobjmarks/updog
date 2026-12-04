@@ -1,6 +1,7 @@
 using MudBlazor;
 using MudBlazor.Charts;
 using Updog.Core;
+using Updog.Core.Insights;
 using Updog.Core.Models;
 using Updog.WebApp.Components;
 
@@ -12,28 +13,11 @@ public partial class InsightsSpending
     /// "Uncategorized"/"Untagged" sentinel options.</summary>
     private sealed record FilterOption(string Value, string Text, bool IsPrepended = false);
 
-    private const string AllValue = "";
-    private const string UncategorizedValue = "__uncategorized__";
-    private const string UntaggedValue = "__untagged__";
+    private const string AllValue = SpendingInsightsCalculator.AllValue;
 
     private static readonly FilterOption AllOption = new(AllValue, "All", IsPrepended: true);
-    private static readonly FilterOption UncategorizedOption = new(UncategorizedValue, "Uncategorized", IsPrepended: true);
-    private static readonly FilterOption UntaggedOption = new(UntaggedValue, "Untagged", IsPrepended: true);
-
-    private const string GoodLifeBucket = "good life";
-    private const string PersonalBucket = "personal";
-    private const string HomeBucket = "home";
-    private const string TransportBucket = "transport";
-    private const string UncategorizedBucket = "uncategorized";
-
-    private static readonly CategoryBucketDefinition[] CategoryBuckets =
-    [
-        new(GoodLifeBucket, "Good life", "#f8db42"),
-        new(PersonalBucket, "Personal", "#fd8839"),
-        new(HomeBucket, "Home", "#c775bf"),
-        new(TransportBucket, "Transport", "#5792cc"),
-        new(UncategorizedBucket, "Uncategorized", "#fafafa"),
-    ];
+    private static readonly FilterOption UncategorizedOption = new(SpendingInsightsCalculator.UncategorizedValue, "Uncategorized", IsPrepended: true);
+    private static readonly FilterOption UntaggedOption = new(SpendingInsightsCalculator.UntaggedValue, "Untagged", IsPrepended: true);
 
     private bool _loading = true;
     private InsightsTimeframePreset _preset = InsightsTimeframePreset.Last6Months;
@@ -58,7 +42,7 @@ public partial class InsightsSpending
     {
         YAxisFormat = "C0",
         ShowLegend = true,
-        ChartPalette = CategoryBuckets.Select(c => c.ColorHex).ToArray(),
+        ChartPalette = SpendingInsightsCalculator.Buckets.Select(c => c.ColorHex).ToArray(),
         BarWidthRatio = 0.5,
         SeriesSpacingRatio = 0.16,
     };
@@ -115,7 +99,7 @@ public partial class InsightsSpending
             [
                 AllOption,
                 UncategorizedOption,
-                .. OrderedCategories(ct).Select(c => new FilterOption(c.Id, CategoryDisplayName(c))),
+                .. SpendingInsightsCalculator.OrderCategories(_categories, ct).Select(c => new FilterOption(c.Id, CategoryDisplayName(c))),
             ];
             _categoriesLoadFailed = _categories.Count == 0;
         }
@@ -130,42 +114,6 @@ public partial class InsightsSpending
         }
     }
 
-    /// <summary>Top-level categories first, each immediately followed by its children, all alphabetical.</summary>
-    private List<CategoryResource> OrderedCategories(CancellationToken ct)
-    {
-        var categoriesById = _categories.ToDictionary(c => c.Id);
-        var childrenByParent = _categories
-            .Where(c => c.Relationships?.Parent?.Data != null)
-            .ToLookup(c => c.Relationships!.Parent!.Data!.Id);
-
-        // Treat categories whose parent is missing from the current payload as roots.
-        var parents = _categories
-            .Where(c => c.Relationships?.Parent?.Data is not { } parent || !categoriesById.ContainsKey(parent.Id));
-
-        var ordered = new List<CategoryResource>();
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-
-        void AddSubtree(CategoryResource node)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (!visited.Add(node.Id))
-                return;
-
-            ordered.Add(node);
-            foreach (var child in childrenByParent[node.Id])
-                AddSubtree(child);
-        }
-
-        foreach (var parent in parents)
-            AddSubtree(parent);
-
-        // Include any unvisited categories to avoid silently dropping malformed/cyclic data.
-        foreach (var category in _categories)
-            AddSubtree(category);
-
-        return ordered;
-    }
-
     private static string CategoryDisplayName(CategoryResource category) =>
         category.Relationships?.Parent?.Data != null ? $"— {category.Attributes.Name}" : category.Attributes.Name;
 
@@ -178,13 +126,9 @@ public partial class InsightsSpending
             var allTransactions = (await AppState.DataSource.GetTransactionsAsync(since, until, ct: ct)).ToList();
             ct.ThrowIfCancellationRequested();
 
-            _spendableTransactions = [.. allTransactions.Where(t => !t.IsInternal(AppState.HomeLoanAccountId))];
+            _spendableTransactions = SpendingInsightsCalculator.Spendable(allTransactions, AppState.HomeLoanAccountId);
 
-            var tags = _spendableTransactions
-                .SelectMany(t => t.Relationships?.Tags?.Data ?? [])
-                .Select(t => t.Id)
-                .Distinct()
-                .OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
+            var tags = SpendingInsightsCalculator.TagIds(_spendableTransactions);
             _tagOptions = [AllOption, UntaggedOption, .. tags.Select(t => new FilterOption(t, t))];
 
             // Reset filters that no longer resolve to an available option after a window change.
@@ -206,138 +150,25 @@ public partial class InsightsSpending
         if (ct.IsCancellationRequested)
             return;
 
-        IEnumerable<TransactionResource> filtered = _spendableTransactions;
-
-        filtered = _categoryFilter switch
-        {
-            AllValue => filtered,
-            UncategorizedValue => filtered.Where(t => t.Relationships?.Category?.Data == null),
-            _ => filtered.Where(t =>
-                t.Relationships?.Category?.Data?.Id == _categoryFilter
-                || t.Relationships?.ParentCategory?.Data?.Id == _categoryFilter),
-        };
-
-        filtered = _tagFilter switch
-        {
-            AllValue => filtered,
-            UntaggedValue => filtered.Where(t => t.Relationships?.Tags?.Data is not { Count: > 0 }),
-            _ => filtered.Where(t => t.Relationships?.Tags?.Data.Exists(tag => tag.Id == _tagFilter) == true),
-        };
-
-        _filteredTransactions = filtered
-            .Where(t => t.Attributes.Amount.ValueInBaseUnits < 0)
-            .OrderByDescending(t => t.Attributes.CreatedAt)
-            .ToList();
-
-        if (ct.IsCancellationRequested)
-            return;
-
         var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var startMonth = since.HasValue
-            ? new DateOnly(since.Value.Year, since.Value.Month, 1)
-            : EarliestMonth(_filteredTransactions, today);
-        var endMonth = until.HasValue
-            ? new DateOnly(until.Value.Year, until.Value.Month, 1)
-            : new DateOnly(today.Year, today.Month, 1);
+        var insights = SpendingInsightsCalculator.Calculate(
+            _spendableTransactions, _categoriesById, _categoryFilter, _tagFilter, since, until, DateTimeOffset.Now);
 
-        var months = MonthsInRange(startMonth, endMonth);
-        var spendSummary = ComputeMonthlySpendingByCategory(_filteredTransactions, months, ClassifyCategoryBucket);
-
-        _spendChartLabels = months.Select(m => m.ToString("MMM ''yy")).ToArray();
-        _spendChartSeries = CategoryBuckets
-            .Select(bucket =>
+        _filteredTransactions = [.. insights.Transactions];
+        _spendChartLabels = insights.Months.Select(m => m.ToString("MMM ''yy")).ToArray();
+        _spendChartSeries = insights.Series
+            .Select(series => new ChartSeries<double>
             {
-                var monthTotals = spendSummary.MonthlyTotalsByBucket[bucket.Key];
-                return new ChartSeries<double>
-                {
-                    Name = bucket.DisplayName,
-                    Data = monthTotals.Select(t => (double)t).ToArray(),
-                    TooltipYValueFormat = "C",
-                };
+                Name = series.Bucket.DisplayName,
+                Data = series.MonthlyTotals.Select(t => (double)t).ToArray(),
+                TooltipYValueFormat = "C",
             })
             .ToList();
 
-        _hasSpendChartData = spendSummary.HasAnySpending;
-        _totalSpent = spendSummary.TotalSpent;
-        _monthlyAverage = months.Count > 0 ? _totalSpent / months.Count : 0m;
-    }
-
-    private static DateOnly EarliestMonth(IReadOnlyList<TransactionResource> transactions, DateOnly fallback)
-    {
-        if (transactions.Count == 0)
-            return fallback;
-        var earliest = transactions.Min(t => t.Attributes.CreatedAt.LocalDateTime);
-        return new DateOnly(earliest.Year, earliest.Month, 1);
-    }
-
-    private static List<DateOnly> MonthsInRange(DateOnly startMonth, DateOnly endMonth)
-    {
-        var months = new List<DateOnly>();
-        for (var cursor = startMonth; cursor <= endMonth; cursor = cursor.AddMonths(1))
-            months.Add(cursor);
-        return months;
+        _hasSpendChartData = insights.HasAnySpending;
+        _totalSpent = insights.TotalSpent;
+        _monthlyAverage = insights.MonthlyAverage;
     }
 
     private static string FormatCurrency(decimal amount) => amount.ToString("C");
-
-    private string ClassifyCategoryBucket(TransactionResource transaction)
-    {
-        var categoryId = transaction.Relationships?.Category?.Data?.Id;
-        if (string.IsNullOrWhiteSpace(categoryId))
-            return UncategorizedBucket;
-
-        if (!_categoriesById.TryGetValue(categoryId, out var category))
-            return UncategorizedBucket;
-
-        var top = category;
-        while (top.Relationships?.Parent?.Data is { } parent && _categoriesById.TryGetValue(parent.Id, out var parentCategory))
-            top = parentCategory;
-
-        return top.Attributes.Name.Trim().ToLowerInvariant() switch
-        {
-            GoodLifeBucket => GoodLifeBucket,
-            PersonalBucket => PersonalBucket,
-            HomeBucket => HomeBucket,
-            TransportBucket => TransportBucket,
-            _ => UncategorizedBucket,
-        };
-    }
-
-    private static SpendSummary ComputeMonthlySpendingByCategory(
-        IEnumerable<TransactionResource> transactions, IReadOnlyList<DateOnly> months, Func<TransactionResource, string> bucketSelector)
-    {
-        var monthIndex = months
-            .Select((month, index) => (month, index))
-            .ToDictionary(x => x.month, x => x.index);
-
-        var totals = CategoryBuckets.ToDictionary(c => c.Key, _ => new decimal[months.Count]);
-        decimal totalSpent = 0m;
-
-        foreach (var transaction in transactions.Where(t => t.Attributes.Amount.ValueInBaseUnits < 0))
-        {
-            var month = MonthStart(transaction);
-            if (!monthIndex.TryGetValue(month, out var index))
-                continue;
-
-            var bucket = bucketSelector(transaction);
-            if (!totals.TryGetValue(bucket, out var bucketTotals))
-                bucketTotals = totals[UncategorizedBucket];
-
-            var amount = Math.Abs(transaction.Attributes.Amount.ValueInBaseUnits) / 100m;
-            bucketTotals[index] += amount;
-            totalSpent += amount;
-        }
-
-        return new SpendSummary(totals, totalSpent, totalSpent > 0m);
-    }
-
-    private sealed record CategoryBucketDefinition(string Key, string DisplayName, string ColorHex);
-    private sealed record SpendSummary(Dictionary<string, decimal[]> MonthlyTotalsByBucket, decimal TotalSpent, bool HasAnySpending);
-
-    private static DateOnly MonthStart(TransactionResource t)
-    {
-        var date = t.Attributes.CreatedAt.LocalDateTime;
-        return new DateOnly(date.Year, date.Month, 1);
-    }
 }
