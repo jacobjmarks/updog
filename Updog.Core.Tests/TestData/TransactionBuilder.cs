@@ -16,6 +16,7 @@ public sealed class TransactionBuilder
     private string? _transferAccountId;
     private string? _categoryId;
     private string? _parentCategoryId;
+    private string[] _tagIds = [];
 
     public TransactionBuilder Id(string id) { _id = id; return this; }
     public TransactionBuilder Status(string status) { _status = status; return this; }
@@ -27,6 +28,8 @@ public sealed class TransactionBuilder
     public TransactionBuilder TransferAccount(string? accountId) { _transferAccountId = accountId; return this; }
     public TransactionBuilder Category(string? categoryId) { _categoryId = categoryId; return this; }
     public TransactionBuilder ParentCategory(string? categoryId) { _parentCategoryId = categoryId; return this; }
+
+    public TransactionBuilder Tags(params string[] tagIds) { _tagIds = tagIds; return this; }
 
     public TransactionResource Build() => new()
     {
@@ -52,6 +55,10 @@ public sealed class TransactionBuilder
             Category = _categoryId is null ? null : new TransactionCategoryRelationship
             {
                 Data = new CategoryResourceIdentifier { Type = "categories", Id = _categoryId },
+            },
+            Tags = _tagIds.Length == 0 ? null : new TransactionTagsRelationship
+            {
+                Data = [.. _tagIds.Select(id => new Resource { Type = "tags", Id = id })],
             },
             ParentCategory = _parentCategoryId is null ? null : new TransactionParentCategoryRelationship
             {
