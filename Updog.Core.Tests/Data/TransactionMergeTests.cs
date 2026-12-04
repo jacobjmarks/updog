@@ -1,7 +1,7 @@
 using Updog.Core.Models;
 using Updog.Core.Tests.TestData;
 
-namespace Updog.Core.Tests;
+namespace Updog.Core.Tests.Data;
 
 public sealed class TransactionMergeTests
 {
