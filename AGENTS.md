@@ -66,7 +66,3 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 2. Load data in `OnAuthenticatedInitializedAsync` via `AppState.DataSource`.
 3. Add a `MudNavLink` in `Layout/MainLayout.razor`, using `Disabled="@(!AppState.UserIsLoggedIn)"` like the others.
 4. Verify with `dotnet build` and `dotnet test`.
-
-## Backlog
-
-Maintainability improvements are tracked in GitHub issues; see `docs/ai-maintainability-plan.md`.
