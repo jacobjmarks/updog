@@ -2,6 +2,8 @@
 
 A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API](https://developer.up.com.au). Blazor WebAssembly + MudBlazor on .NET 10.
 
+**Use it now: https://jacobjmarks.dev/updog** (no install needed; just enter an Up personal access token).
+
 ## Privacy
 
 updog is a static web app: no server, no backend. Your API key and data are fetched and cached only in your browser (localStorage if "remember me" is ticked, otherwise sessionStorage), and requests go directly from your browser to Up.
