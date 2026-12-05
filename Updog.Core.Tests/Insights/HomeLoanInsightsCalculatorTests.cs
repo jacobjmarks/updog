@@ -25,24 +25,46 @@ public sealed class HomeLoanInsightsCalculatorTests
     {
         var result = HomeLoanInsightsCalculator.Calculate(Loan());
 
-        Assert.Equal(-505_000m, result.TotalDrawdown);
+        Assert.Equal(505_000m, result.TotalDrawdown);
         Assert.Equal(2_500m, result.TotalRepayments);
-        Assert.Equal(-1_990m, result.TotalInterest);
+        Assert.Equal(1_990m, result.TotalInterest);
     }
 
     [Fact]
-    public void Calculate_BalanceSeries_FoldsDrawdownsIntoFirstPointThenAccumulates()
+    public void Calculate_BalanceSeries_FoldsOpeningDrawdownsIntoFirstPointThenAccumulates()
     {
         var result = HomeLoanInsightsCalculator.Calculate(Loan());
 
         Assert.Equal(
             [
-                new HomeLoanPoint(Day(1, 2), 505_000m),
+                new HomeLoanPoint(Day(1, 1), 505_000m),
                 new HomeLoanPoint(Day(2, 1), 506_000m),
                 new HomeLoanPoint(Day(2, 5), 503_500m),
                 new HomeLoanPoint(Day(3, 1), 504_490m),
             ],
             result.BalanceSeries);
+    }
+
+    [Fact]
+    public void Calculate_LaterDrawdownAndLmi_AreOwnPointsAndKeepEarlierPointsIntact()
+    {
+        var result = HomeLoanInsightsCalculator.Calculate(
+        [
+            Txn("Drawdown", -100_000_00, 1, 1).Build(),
+            Txn("Transfer", 1_000_00, 1, 8).Build(),
+            Txn("Drawdown", -20_000_00, 2, 1).Build(),
+            Txn("Lenders Mortgage Insurance", -500_00, 2, 2).Build(),
+        ]);
+
+        Assert.Equal(
+            [
+                new HomeLoanPoint(Day(1, 1), 100_000m),
+                new HomeLoanPoint(Day(1, 8), 99_000m),
+                new HomeLoanPoint(Day(2, 1), 119_000m),
+                new HomeLoanPoint(Day(2, 2), 119_500m),
+            ],
+            result.BalanceSeries);
+        Assert.Equal(120_500m, result.TotalDrawdown);
     }
 
     [Fact]
@@ -71,7 +93,7 @@ public sealed class HomeLoanInsightsCalculatorTests
         var result = HomeLoanInsightsCalculator.Calculate([Txn("Drawdown", -250_000_50, 1, 1).Build()]);
 
         Assert.Equal([new HomeLoanPoint(Day(1, 1), 250_000.50m)], result.BalanceSeries);
-        Assert.Equal(-250_000.50m, result.TotalDrawdown);
+        Assert.Equal(250_000.50m, result.TotalDrawdown);
         Assert.Equal(0m, result.TotalRepayments);
         Assert.Equal(0m, result.TotalInterest);
         Assert.Empty(result.InterestSeries);
@@ -109,5 +131,20 @@ public sealed class HomeLoanInsightsCalculatorTests
         var result = HomeLoanInsightsCalculator.Calculate([Txn("Interest", -10_00, 2, 1).Build(), Txn("Transfer", 4_00, 2, 2).Build()]);
 
         Assert.Equal([10m, 6m], result.BalanceSeries.Select(p => p.Amount));
+    }
+
+    [Fact]
+    public void Calculate_Redraw_ReducesRepaymentsInsteadOfCountingAsDrawdown()
+    {
+        var result = HomeLoanInsightsCalculator.Calculate(
+        [
+            Txn("Drawdown", -100_000_00, 1, 1).Build(),
+            Txn("Scheduled Transfer", 1_000_00, 1, 8).Build(),
+            Txn("Redraw", -300_00, 1, 9).Build(),
+        ]);
+
+        Assert.Equal(100_000m, result.TotalDrawdown);
+        Assert.Equal(700m, result.TotalRepayments);
+        Assert.Equal([100_000m, 99_000m, 99_300m], result.BalanceSeries.Select(p => p.Amount));
     }
 }
