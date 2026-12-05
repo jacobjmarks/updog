@@ -327,4 +327,21 @@ public sealed class SalaryInsightsCalculatorTests
         Assert.Equal(1, period.Edges.Where(e => e.Target == spentNode).Sum(e => e.Cents));
         Assert.Equal(1, period.Edges.Where(e => e.Target == Node("Unspent", 1)).Sum(e => e.Cents));
     }
+
+    [Fact]
+    public void SalaryPaymentsAtTheSameInstant_OpenOnePeriodTogether()
+    {
+        var periods = Calculate(
+        [
+            Salary(0, 100_000),
+            Salary(14, 200_000),
+            Salary(14, 50_000),
+            Tx(15, -1_000).Build(),
+        ]);
+
+        Assert.Equal(2, periods.Count);
+        Assert.Equal([Day(14), Day(0)], periods.Select(p => p.Start));
+        Assert.Equal([250_000, 100_000], periods.Select(p => p.SalaryIncomeCents));
+        Assert.Equal(1_000, periods[0].TotalSpentCents);
+    }
 }

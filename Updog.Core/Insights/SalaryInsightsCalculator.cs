@@ -30,7 +30,9 @@ public static class SalaryInsightsCalculator
 
         var salaryMatches = candidates
             .Where(t => t.Attributes.Amount.ValueInBaseUnits > 0 && IsSalary(t))
-            .OrderByDescending(t => t.Attributes.CreatedAt)
+            .Select(t => t.Attributes.CreatedAt)
+            .Distinct() // salary payments at the same instant open one period, not an empty one
+            .OrderByDescending(createdAt => createdAt)
             .ToList();
 
         var requestedCount = Math.Min(MaxPeriodsToLoad, salaryMatches.Count);
@@ -38,8 +40,8 @@ public static class SalaryInsightsCalculator
 
         for (var i = 0; i < requestedCount; i++)
         {
-            var start = salaryMatches[i].Attributes.CreatedAt;
-            var endExclusive = i == 0 ? now : salaryMatches[i - 1].Attributes.CreatedAt;
+            var start = salaryMatches[i];
+            var endExclusive = i == 0 ? now : salaryMatches[i - 1];
 
             var periodTransactions = candidates
                 .Where(t => t.Attributes.CreatedAt >= start && t.Attributes.CreatedAt < endExclusive)
