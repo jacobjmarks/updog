@@ -60,6 +60,9 @@
                         </MudSelectItem>
                     }
                 </MudSelect>
+
+                <MudSwitch T="bool" Value="_includeCurrentMonth" ValueChanged="OnIncludeCurrentMonthChanged"
+                           Color="Color.Primary" Label="Include current month" Disabled="_loading || _until.HasValue" />
             </MudStack>
         </MudPaper>
 

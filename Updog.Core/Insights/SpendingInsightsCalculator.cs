@@ -16,6 +16,9 @@ public static class SpendingInsightsCalculator
     public const string TransportBucket = "transport";
     public const string UncategorizedBucket = "uncategorized";
 
+    /// <summary>The current month is included by default once this many days or fewer remain in it.</summary>
+    public const int NearMonthEndDays = 10;
+
     public static IReadOnlyList<SpendingBucketDefinition> Buckets { get; } =
     [
         new(GoodLifeBucket, "Good life", "#f8db42"),
@@ -74,9 +77,19 @@ public static class SpendingInsightsCalculator
         return ordered;
     }
 
+    /// <summary>Whether the current month should be included by default: true once the month is within
+    /// <see cref="NearMonthEndDays"/> of ending, when it is close to complete.</summary>
+    public static bool IncludeCurrentMonthByDefault(DateTimeOffset now)
+    {
+        var local = now.LocalDateTime;
+        var daysRemaining = DateTime.DaysInMonth(local.Year, local.Month) - local.Day;
+        return daysRemaining <= NearMonthEndDays;
+    }
+
     /// <summary>Applies the category/tag filters to <paramref name="spendable"/> and totals the outgoing
     /// transactions per bucket per month. A null <paramref name="since"/> starts at the earliest filtered
-    /// transaction's month (or the current month); a null <paramref name="until"/> ends at the current month.</summary>
+    /// transaction's month (or the current month); a null <paramref name="until"/> ends at the current month.
+    /// When <paramref name="includeCurrentMonth"/> is false, the current month's transactions and month are dropped.</summary>
     public static SpendingInsights Calculate(
         IEnumerable<TransactionResource> spendable,
         IReadOnlyDictionary<string, CategoryResource> categoriesById,
@@ -84,20 +97,26 @@ public static class SpendingInsightsCalculator
         string tagFilter,
         DateTimeOffset? since,
         DateTimeOffset? until,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool includeCurrentMonth = true)
     {
+        var today = DateOnly.FromDateTime(now.LocalDateTime);
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+
         var transactions = ApplyFilters(spendable, categoryFilter, tagFilter)
             .Where(t => t.Attributes.Amount.ValueInBaseUnits < 0)
+            .Where(t => includeCurrentMonth || MonthStart(t) != currentMonth)
             .OrderByDescending(t => t.Attributes.CreatedAt)
             .ToList();
 
-        var today = DateOnly.FromDateTime(now.LocalDateTime);
         var startMonth = since.HasValue
             ? new DateOnly(since.Value.Year, since.Value.Month, 1)
-            : EarliestMonth(transactions, new DateOnly(today.Year, today.Month, 1));
+            : EarliestMonth(transactions, currentMonth);
         var endMonth = until.HasValue
             ? new DateOnly(until.Value.Year, until.Value.Month, 1)
-            : new DateOnly(today.Year, today.Month, 1);
+            : currentMonth;
+        if (!includeCurrentMonth && endMonth >= currentMonth)
+            endMonth = currentMonth.AddMonths(-1);
 
         var months = MonthsInRange(startMonth, endMonth);
         var monthIndex = months

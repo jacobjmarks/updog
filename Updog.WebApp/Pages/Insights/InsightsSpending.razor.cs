@@ -29,6 +29,7 @@ public partial class InsightsSpending
 
     private string _categoryFilter = AllValue;
     private string _tagFilter = AllValue;
+    private bool _includeCurrentMonth;
 
     private bool _categoriesLoadFailed;
 
@@ -57,6 +58,7 @@ public partial class InsightsSpending
 
     protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
+        _includeCurrentMonth = SpendingInsightsCalculator.IncludeCurrentMonthByDefault(DateTimeOffset.Now);
         await LoadCategoriesAsync(ct);
         await LoadAsync(ct);
     }
@@ -88,6 +90,12 @@ public partial class InsightsSpending
     private void OnTagFilterChanged(string? value)
     {
         _tagFilter = value ?? AllValue;
+        ApplyFilters(DisposalToken);
+    }
+
+    private void OnIncludeCurrentMonthChanged(bool includeCurrentMonth)
+    {
+        _includeCurrentMonth = includeCurrentMonth;
         ApplyFilters(DisposalToken);
     }
 
@@ -156,7 +164,7 @@ public partial class InsightsSpending
             return;
 
         var insights = SpendingInsightsCalculator.Calculate(
-            _spendableTransactions, _categoriesById, _categoryFilter, _tagFilter, _since, _until, _now);
+            _spendableTransactions, _categoriesById, _categoryFilter, _tagFilter, _since, _until, _now, _includeCurrentMonth);
 
         _filteredTransactions = [.. insights.Transactions];
         _spendChartLabels = insights.Months.Select(m => m.ToString("MMM ''yy")).ToArray();

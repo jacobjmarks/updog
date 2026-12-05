@@ -44,11 +44,12 @@ public sealed class SpendingInsightsCalculatorTests
         string tagFilter = SpendingInsightsCalculator.AllValue,
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,
-        string? homeLoanAccountId = HomeLoan)
+        string? homeLoanAccountId = HomeLoan,
+        bool includeCurrentMonth = true)
     {
         var spendable = SpendingInsightsCalculator.Spendable(transactions, homeLoanAccountId);
         return SpendingInsightsCalculator.Calculate(
-            spendable, categories ?? [], categoryFilter, tagFilter, since ?? JanFirst, until, Now);
+            spendable, categories ?? [], categoryFilter, tagFilter, since ?? JanFirst, until, Now, includeCurrentMonth);
     }
 
     private static IReadOnlyList<decimal> Series(SpendingInsights insights, string bucketKey) =>
@@ -265,6 +266,50 @@ public sealed class SpendingInsightsCalculatorTests
 
         Assert.Equal([new DateOnly(2024, 6, 1)], insights.Months);
         Assert.Equal(0m, insights.MonthlyAverage);
+    }
+
+    [Fact]
+    public void Calculate_ExcludingCurrentMonth_DropsItFromTransactionsTotalsAndAverage()
+    {
+        var transactions = new[]
+        {
+            Spend(10_000, month: 3).Id("march").Build(),
+            Spend(5_000, month: 6, day: 3).Id("june").Build(),
+        };
+
+        var included = Calculate(transactions);
+        var excluded = Calculate(transactions, includeCurrentMonth: false);
+
+        Assert.Equal(6, included.Months.Count);
+        Assert.Equal(150m, included.TotalSpent);
+        Assert.Equal(25m, included.MonthlyAverage);
+
+        Assert.Equal(5, excluded.Months.Count);
+        Assert.Equal(new DateOnly(2024, 5, 1), excluded.Months[^1]);
+        Assert.Equal(["march"], excluded.Transactions.Select(t => t.Id));
+        Assert.Equal(100m, excluded.TotalSpent);
+        Assert.Equal(20m, excluded.MonthlyAverage);
+    }
+
+    [Fact]
+    public void Calculate_ExcludingCurrentMonth_WhenWindowIsOnlyCurrentMonth_HasNoMonths()
+    {
+        var insights = Calculate([Spend(1_000, month: 6).Build()], since: Local(2024, 6, 1), includeCurrentMonth: false);
+
+        Assert.Empty(insights.Months);
+        Assert.Empty(insights.Transactions);
+        Assert.Equal(0m, insights.MonthlyAverage);
+        Assert.False(insights.HasAnySpending);
+    }
+
+    [Theory]
+    [InlineData(2, 18, false)]
+    [InlineData(2, 19, true)] // Leap-year February 2024 has 10 days left from the 19th.
+    [InlineData(6, 19, false)]
+    [InlineData(6, 20, true)]
+    public void IncludeCurrentMonthByDefault_OnlyWithinNearMonthEndDays(int month, int day, bool expected)
+    {
+        Assert.Equal(expected, SpendingInsightsCalculator.IncludeCurrentMonthByDefault(Local(2024, month, day)));
     }
 
     [Fact]
