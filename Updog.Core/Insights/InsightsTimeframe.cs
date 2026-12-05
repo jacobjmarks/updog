@@ -1,7 +1,6 @@
-using MudBlazor.Extensions;
 using Updog.Core.Extensions;
 
-namespace Updog.WebApp.Pages;
+namespace Updog.Core.Insights;
 
 public enum InsightsTimeframePreset
 {
@@ -14,10 +13,10 @@ public enum InsightsTimeframePreset
 /// <summary>Shared timeframe preset resolution for the Insights pages.</summary>
 public static class InsightsTimeframe
 {
-    /// <summary>Resolves a preset to an inclusive (since, until) window. A null until means "now".</summary>
-    public static (DateTimeOffset? Since, DateTimeOffset? Until) ResolveWindow(InsightsTimeframePreset preset)
+    /// <summary>Resolves a preset to an inclusive (since, until) window relative to <paramref name="now"/>. A null until
+    /// means "now". Callers should pass the same <paramref name="now"/> to the calculators.</summary>
+    public static (DateTimeOffset? Since, DateTimeOffset? Until) ResolveWindow(InsightsTimeframePreset preset, DateTimeOffset now)
     {
-        var now = DateTimeOffset.Now;
         switch (preset)
         {
             case InsightsTimeframePreset.Last6Months:

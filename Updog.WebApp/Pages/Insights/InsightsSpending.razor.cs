@@ -36,6 +36,10 @@ public partial class InsightsSpending
     /// by category/tag. Selecting a category/tag filters this in-memory - no extra fetch needed.</summary>
     private List<TransactionResource> _spendableTransactions = [];
 
+    // Window and clock resolved once per load, so filter changes recalculate against the loaded data.
+    private DateTimeOffset _now;
+    private DateTimeOffset? _since;
+    private DateTimeOffset? _until;
     private List<ChartSeries<double>> _spendChartSeries = [];
     private string[] _spendChartLabels = [];
     private readonly StackedBarChartOptions _spendChartOptions = new()
@@ -122,8 +126,9 @@ public partial class InsightsSpending
         _loading = true;
         try
         {
-            var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
-            var allTransactions = (await AppState.DataSource.GetTransactionsAsync(since, until, ct: ct)).ToList();
+            _now = DateTimeOffset.Now;
+            (_since, _until) = InsightsTimeframe.ResolveWindow(_preset, _now);
+            var allTransactions = (await AppState.DataSource.GetTransactionsAsync(_since, _until, ct: ct)).ToList();
             ct.ThrowIfCancellationRequested();
 
             _spendableTransactions = SpendingInsightsCalculator.Spendable(allTransactions, AppState.HomeLoanAccountId);
@@ -150,9 +155,8 @@ public partial class InsightsSpending
         if (ct.IsCancellationRequested)
             return;
 
-        var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
         var insights = SpendingInsightsCalculator.Calculate(
-            _spendableTransactions, _categoriesById, _categoryFilter, _tagFilter, since, until, DateTimeOffset.Now);
+            _spendableTransactions, _categoriesById, _categoryFilter, _tagFilter, _since, _until, _now);
 
         _filteredTransactions = [.. insights.Transactions];
         _spendChartLabels = insights.Months.Select(m => m.ToString("MMM ''yy")).ToArray();

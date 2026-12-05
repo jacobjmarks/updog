@@ -30,7 +30,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
   - `Api/` — `UpBankApiClient`: HTTP client for the Up API (paging, filters, JSON options).
   - `Data/` — `IUpBankDataSource`, `LiveUpBankDataSource` (data-source abstraction); `TransactionMerge` (pure partial-refresh stop rules and transaction merge ordering, unit-tested).
   - `UpConstants.cs` — Up API value constants (`AccountTypes`, `TransactionStatuses`, `TransactionTypes`).
-  - `Insights/` — pure insights calculators returning plain records (no MudBlazor types; pages map results to charts). `SalaryInsightsCalculator` (salary periods + Sankey edges), `SpendingInsightsCalculator` (filters, category buckets, monthly totals), `TotalBalanceInsightsCalculator` (in/out totals, balance-over-time series) and `HomeLoanInsightsCalculator` (drawdown/repayment/interest totals, balance + interest series), all unit-tested.
+  - `Insights/` — pure insights calculators returning plain records (no MudBlazor types; pages map results to charts). `SalaryInsightsCalculator` (salary periods + Sankey edges), `SpendingInsightsCalculator` (filters, category buckets, monthly totals), `TotalBalanceInsightsCalculator` (in/out totals, balance-over-time series) and `HomeLoanInsightsCalculator` (drawdown/repayment/interest totals, balance + interest series), all unit-tested, plus `InsightsTimeframe` (timeframe presets → since/until window; pages resolve `now` once and pass it to both it and the calculators).
   - `Models/` — API resource models (`TransactionResource`, `AccountResource`, `MoneyObject`, ...).
   - `Extensions/` — helpers.
 - `Updog.WebApp/`
@@ -38,7 +38,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
   - `Components/` — `AuthenticatedPageBase`, `EnsureAuthenticated`, shared dialogs.
   - `State/` — `AppState` (cascading; auth/session state, `HomeLoanAccountId`; delegates data loading to `DataSyncService`).
   - `Layout/` — `MainLayout` (nav menu, theme toggle, logout).
-  - `Pages/` — routable pages (`.razor` markup + `.razor.cs` code-behind), grouped by area: `Home`/`NotFound` at root; `Auth/` (Login, GetStarted); `Insights/` (Salary, Spending, TotalBalance, `InsightsTimeframe.cs`); `Accounts/` (Accounts, HomeLoan); `Transactions/`; `Settings/` (DataManagement, About); `Debug/` = raw resource viewers.
+  - `Pages/` — routable pages (`.razor` markup + `.razor.cs` code-behind), grouped by area: `Home`/`NotFound` at root; `Auth/` (Login, GetStarted); `Insights/` (Salary, Spending, TotalBalance); `Accounts/` (Accounts, HomeLoan); `Transactions/`; `Settings/` (DataManagement, About); `Debug/` = raw resource viewers.
   - Namespaces do not follow folders: all `Pages/*` (except `Debug/`) are `Updog.WebApp.Pages`, `State/AppState` is `Updog.WebApp.Components`, `Services/*` is `Updog.WebApp.Services`. Razor files in subfolders need `@namespace` to match.
   - `Services/Storage/` — browser storage wrappers (`BrowserStorageService` base; `LocalStorageService`/`SessionStorageService`), `ResourceCacheService<T>` (gzip+base64 in localStorage).
   - `Services/Data/` — `DataSyncService` (plain class: `TryLoadFromCacheAsync`/`FullRefreshAsync`/`PartialRefreshAsync`, reports progress via `Action<string?>`), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).

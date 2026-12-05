@@ -35,6 +35,8 @@ public partial class InsightsSalary
     private bool _showNoSalaryFound;
     private bool _includeOtherIncome = true;
     private int _selectedPeriodIndex;
+    // Snapshot of the clock when the data was loaded, shared by the fetch window and the calculation.
+    private DateTimeOffset _now = DateTimeOffset.Now;
 
     private bool CanPageLeft => _selectedPeriodIndex < _loadedPeriods.Count - 1;
     private bool CanPageRight => _selectedPeriodIndex > 0;
@@ -64,7 +66,8 @@ public partial class InsightsSalary
             ct.ThrowIfCancellationRequested();
             _categoriesById = categories.ToDictionary(c => c.Id);
 
-            var sixMonthsAgo = DateTimeOffset.Now.AddMonths(-6);
+            _now = DateTimeOffset.Now;
+            var sixMonthsAgo = _now.AddMonths(-6);
             _transactions = (await AppState.DataSource.GetTransactionsAsync(since: sixMonthsAgo, ct: ct)).ToList();
             ct.ThrowIfCancellationRequested();
         }
@@ -99,7 +102,7 @@ public partial class InsightsSalary
     private void BuildSalaryInsights()
     {
         var periods = SalaryInsightsCalculator.Calculate(
-            _transactions, _categoriesById, AppState.HomeLoanAccountId, _includeOtherIncome, DateTimeOffset.Now);
+            _transactions, _categoriesById, AppState.HomeLoanAccountId, _includeOtherIncome, _now);
 
         if (periods.Count == 0)
         {

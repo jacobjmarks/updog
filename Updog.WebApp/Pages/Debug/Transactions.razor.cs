@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Updog.Core;
+using Updog.Core.Insights;
 using Updog.Core.Models;
 using Updog.WebApp.Components;
 using Updog.WebApp.Services;
@@ -108,7 +109,7 @@ public partial class Transactions
         if (_timeframe is not { } preset)
             return transactions;
 
-        var (since, until) = InsightsTimeframe.ResolveWindow(preset);
+        var (since, until) = InsightsTimeframe.ResolveWindow(preset, DateTimeOffset.Now);
         return transactions.Where(t =>
         {
             ct.ThrowIfCancellationRequested();

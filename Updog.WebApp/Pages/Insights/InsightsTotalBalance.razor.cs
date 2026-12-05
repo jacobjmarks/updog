@@ -46,7 +46,8 @@ public partial class InsightsTotalBalance
         _loading = true;
         try
         {
-            var (since, until) = InsightsTimeframe.ResolveWindow(_preset);
+            var now = DateTimeOffset.Now;
+            var (since, until) = InsightsTimeframe.ResolveWindow(_preset, now);
 
             var accounts = (await AppState.DataSource.GetAccountsAsync(ct)).ToList();
             var homeLoanAccountId = AppState.HomeLoanAccountId;
@@ -58,7 +59,7 @@ public partial class InsightsTotalBalance
             var transactions = (await AppState.DataSource.GetTransactionsAsync(since: since, ct: ct)).ToList();
 
             var insights = TotalBalanceInsightsCalculator.Calculate(
-                transactions, currentTotalCents, homeLoanAccountId, since, until, DateTimeOffset.Now, ct);
+                transactions, currentTotalCents, homeLoanAccountId, since, until, now, ct);
             _inOut = insights.InOut;
 
             _balanceChartSeries =
