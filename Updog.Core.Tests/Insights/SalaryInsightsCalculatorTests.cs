@@ -312,10 +312,9 @@ public sealed class SalaryInsightsCalculatorTests
     }
 
     [Fact]
-    public void ProportionalShares_CanOvercountByACentWhenBothSourcesRoundUp()
+    public void ProportionalShares_NeverOvercountWhenBothSourcesWouldRoundUp()
     {
-        // Characterises current behaviour: each source's share is rounded independently, so two
-        // half-cent shares both round up and the flow into "Spent" exceeds the spend by a cent.
+        // 1 cent spent across two 1-cent sources: exact shares are half a cent each.
         var periods = Calculate(
         [
             Salary(28, 1),
@@ -325,6 +324,7 @@ public sealed class SalaryInsightsCalculatorTests
 
         var period = Assert.Single(periods);
         var spentNode = Node("Spent", 1);
-        Assert.Equal(2, period.Edges.Where(e => e.Target == spentNode).Sum(e => e.Cents));
+        Assert.Equal(1, period.Edges.Where(e => e.Target == spentNode).Sum(e => e.Cents));
+        Assert.Equal(1, period.Edges.Where(e => e.Target == Node("Unspent", 1)).Sum(e => e.Cents));
     }
 }

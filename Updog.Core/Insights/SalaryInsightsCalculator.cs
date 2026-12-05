@@ -192,19 +192,26 @@ public static class SalaryInsightsCalculator
     {
         var edges = new List<SalaryFlowEdge>();
 
-        var totalIncomeCents = salaryIncomeCents + otherIncomeCents;
         var incomeSalaryNode = NodeWithAmount(IncomeSalaryNode, salaryIncomeCents);
         var incomeOtherNode = NodeWithAmount(IncomeOtherNode, otherIncomeCents);
         var spentNode = NodeWithAmount(SpentNode, flowSpentCents);
         var unspentNode = NodeWithAmount(UnspentNode, flowUnspentCents);
 
-        // Always materialize these core nodes even when values are zero.
-        var salarySpentShareCents = totalIncomeCents > 0 ? ProportionalShare(flowSpentCents, salaryIncomeCents, totalIncomeCents) : 0L;
-        var salaryUnspentShareCents = totalIncomeCents > 0 ? ProportionalShare(flowUnspentCents, salaryIncomeCents, totalIncomeCents) : 0L;
-        edges.Add(new SalaryFlowEdge(incomeSalaryNode, spentNode, salarySpentShareCents));
-        edges.Add(new SalaryFlowEdge(incomeSalaryNode, unspentNode, salaryUnspentShareCents));
+        var spentShares = AllocateByLargestRemainder(flowSpentCents, salaryIncomeCents, otherIncomeCents);
+        var unspentShares = AllocateByLargestRemainder(flowUnspentCents, salaryIncomeCents, otherIncomeCents);
 
-        AddSplitEdges(edges, incomeOtherNode, otherIncomeCents, totalIncomeCents, flowSpentCents, flowUnspentCents, spentNode, unspentNode);
+        // Always materialize these core nodes even when values are zero.
+        edges.Add(new SalaryFlowEdge(incomeSalaryNode, spentNode, spentShares[0]));
+        edges.Add(new SalaryFlowEdge(incomeSalaryNode, unspentNode, unspentShares[0]));
+
+        if (otherIncomeCents > 0)
+        {
+            if (spentShares[1] > 0)
+                edges.Add(new SalaryFlowEdge(incomeOtherNode, spentNode, spentShares[1]));
+
+            if (unspentShares[1] > 0)
+                edges.Add(new SalaryFlowEdge(incomeOtherNode, unspentNode, unspentShares[1]));
+        }
 
         foreach (var (parent, parentAmountCents) in parentTotalsCents)
         {
@@ -240,27 +247,29 @@ public static class SalaryInsightsCalculator
         return edges;
     }
 
-    private static void AddSplitEdges(
-        List<SalaryFlowEdge> edges,
-        string source,
-        long sourceIncomeCents,
-        long totalIncomeCents,
-        long flowSpentCents,
-        long flowUnspentCents,
-        string spentNode,
-        string unspentNode)
+    /// <summary>Splits <paramref name="totalCents"/> across <paramref name="weights"/> so the shares sum exactly
+    /// to the total (largest remainder; the earlier weight wins ties). All zeros when there is nothing to split.</summary>
+    private static long[] AllocateByLargestRemainder(long totalCents, params long[] weights)
     {
-        if (sourceIncomeCents <= 0 || totalIncomeCents <= 0)
-            return;
+        var shares = new long[weights.Length];
+        var weightSum = weights.Sum();
+        if (totalCents <= 0 || weightSum <= 0)
+            return shares;
 
-        var spentShareCents = ProportionalShare(flowSpentCents, sourceIncomeCents, totalIncomeCents);
-        var unspentShareCents = ProportionalShare(flowUnspentCents, sourceIncomeCents, totalIncomeCents);
+        var remainders = new decimal[weights.Length];
+        long assigned = 0;
+        for (var i = 0; i < weights.Length; i++)
+        {
+            var exact = (decimal)totalCents * weights[i] / weightSum;
+            shares[i] = (long)Math.Floor(exact);
+            remainders[i] = exact - shares[i];
+            assigned += shares[i];
+        }
 
-        if (spentShareCents > 0)
-            edges.Add(new SalaryFlowEdge(source, spentNode, spentShareCents));
+        foreach (var i in Enumerable.Range(0, weights.Length).OrderByDescending(i => remainders[i]).Take((int)(totalCents - assigned)))
+            shares[i]++;
 
-        if (unspentShareCents > 0)
-            edges.Add(new SalaryFlowEdge(source, unspentNode, unspentShareCents));
+        return shares;
     }
 
     private static bool TryResolveCategoryPath(
@@ -392,9 +401,6 @@ public static class SalaryInsightsCalculator
                 donorChildren[donorChild] -= 1;
         }
     }
-
-    private static long ProportionalShare(long targetTotalCents, long sourcePartCents, long sourceTotalCents)
-        => sourceTotalCents <= 0 ? 0 : (long)Math.Round((decimal)targetTotalCents * sourcePartCents / sourceTotalCents, MidpointRounding.AwayFromZero);
 
     // Labels use current-culture currency formatting (en-AU in the app); equal labels merge into one Sankey node.
     private static string NodeWithAmount(string label, long cents) => $"{label} ({cents / 100m:C2})";
