@@ -60,7 +60,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 - Use named constants rather than repeating strings like `"HOME_LOAN"`, `"SETTLED"`, `"HELD"`, `"api-key"`.
 - Home-loan accounts and internal transfers are excluded from spending/income insights (see `TransactionResourceExtensions.IsInternal`).
 - Read [docs/up-api.md](docs/up-api.md) before touching anything that interprets Up data. Key traps: a transfer is two transactions; `transferAccount` is null for closed savers and the 2Up partner, so internal-ness comes from `transactionType`; `roundUp` is deducted from the balance but is not a transaction (use `BalanceChangeCents` to reconcile to a balance); bucket days in local time; dedupe by `id` only.
-- Verify claims about Up behaviour against a real export (`node scripts/fetch-up-data.mjs`, then query `up-data/*.json`; the transactions file can be very large (~25 MB for the original author's account), so summarise rather than print it). Record anything new in `docs/up-api.md`. The export is a single user's data, so absence of a case there doesn't mean it can't occur for other users: stay defensive.
+- Verify claims about Up behaviour against a real export (`node scripts/fetch-up-data.mjs`, then query `up-data/*.json`; the transactions file can and will be very large, so summarise rather than print it). Record anything new in `docs/up-api.md`. The export is a single user's data, so absence of a case there doesn't mean it can't occur for other users: stay defensive.
 - SonarAnalyzer runs on build; keep new code free of new warnings. Nullable is enabled.
 - Keep new pure calculation logic out of components where practical, so it can be unit tested.
 
