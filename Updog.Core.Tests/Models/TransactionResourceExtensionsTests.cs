@@ -35,11 +35,31 @@ public sealed class TransactionResourceExtensionsTests
     [Theory]
     [InlineData("Interest")]
     [InlineData("Transfer")]
-    public void IsInternal_InterestAndTransferTypes_AreInternal(string type)
+    [InlineData("Scheduled Transfer")]
+    [InlineData("Round Up")]
+    public void IsInternal_InterestAndSaverMovementTypes_AreInternal(string type)
     {
         var txn = new TransactionBuilder().Account(Spending).TransferAccount("other-account").Type(type).Build();
 
         Assert.True(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_ScheduledTransferIntoHomeLoan_IsNotInternal()
+    {
+        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type("Scheduled Transfer").Build();
+
+        Assert.False(txn.IsInternal(HomeLoan));
+    }
+
+    [Fact]
+    public void IsInternal_RoundUpWithoutTransferAccount_IsInternal()
+    {
+        // Real Up data: round-ups into savers (including closed ones) never carry a transferAccount.
+        var txn = new TransactionBuilder().Account(Spending).Type("Round Up").Build();
+
+        Assert.True(txn.IsInternal(HomeLoan));
+        Assert.True(txn.IsInternal(null));
     }
 
     [Fact]

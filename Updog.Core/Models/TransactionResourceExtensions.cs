@@ -18,12 +18,12 @@ public static class TransactionResourceExtensions
                 return true;
         }
 
-        if (type == "Interest")
-            return true;
-
-        if (type == "Transfer")
-            return true;
-
-        return false;
+        // Moves between the user's own accounts and savers (including closed savers, which have no transfer
+        // account). Scheduled transfers and round-ups only ever target savers/goals in real data; a scheduled
+        // transfer into the home loan was already handled above as an external outflow.
+        return type is TransactionTypes.Interest
+            or TransactionTypes.Transfer
+            or TransactionTypes.ScheduledTransfer
+            or TransactionTypes.RoundUp;
     }
 }

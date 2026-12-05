@@ -14,4 +14,8 @@ public static class TransactionStatuses
 public static class TransactionTypes
 {
     public const string Salary = "Salary";
+    public const string Interest = "Interest";
+    public const string Transfer = "Transfer";
+    public const string ScheduledTransfer = "Scheduled Transfer";
+    public const string RoundUp = "Round Up";
 }
