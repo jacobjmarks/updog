@@ -6,7 +6,7 @@ Everything it returns (and the REST API too) is **one individual's personal data
 
 ## Connection
 - Endpoint `https://mcp.up.com.au/mcp` (MCP over HTTP). MCP server id `up-bank`; client tool prefix `up-bank-`.
-- Auth: OAuth 2.0 via `https://auth.api.up.com.au` (auth code + PKCE S256, dynamic client registration, refresh tokens). Scopes `mcp:tools offline_access`. Unauthenticated requests get 401 with a Bearer challenge. The user must authorise the client; don't try to work around this.
+- Auth: OAuth 2.0 via `https://auth.api.up.com.au` (auth code + PKCE S256, dynamic client registration, client ID metadata documents, token exchange, refresh tokens). Scopes `mcp:tools offline_access`. Unauthenticated requests get 401 with a Bearer challenge. The user must authorise the client; don't try to work around this.
 - **Read-only.** 15 tools, all ping/get/list. Nothing transfers, pays, recategorises, tags or edits.
 
 ## Tools
@@ -24,19 +24,23 @@ Everything it returns (and the REST API too) is **one individual's personal data
 | | `get_category` | `categoryId` (slug). |
 | Tags | `list_tags` | `pageSize` (default 100, max 200), paging. |
 | Savers | `list_savers` | `pageSize` (default 20, max 1000), paging. Active Savers + product details. |
-| | `get_saver` | `saverId` (UUID). |
-| Product reference (public) | `get_product_guide` | `guide`: accounts_and_savings\|home_loans\|money_management\|trust_and_safety. Official docs on mechanics, eligibility, rate calculation, compliance. |
+| | `get_saver` | `saverId` (UUID). Product details; `relationships.account` links the account. |
+| Product reference (public) | `get_product_guide` | `guide`: `accounts_and_savings`\|`home_loans`\|`money_management`\|`trust_and_safety`; also hyphenated (`home-loans`) and `up://` URIs (`up://products/home-loans`, `up://guidance/trust-and-safety`). Official docs on mechanics, eligibility, rate calculation, compliance. |
 | | `get_product_rates` | `product`: all (default)\|savings\|home_loans. Current public advertised rates only, not customer-specific. |
 
-Spending analytics: `accountId` and `rangePreset` required. `rangePreset`: LAST_7_DAYS\|LAST_30_DAYS\|LAST_3_MONTHS\|LAST_6_MONTHS\|LAST_12_MONTHS\|YEAR_TO_DATE\|CUSTOM. `CUSTOM` requires `rangeSince` + `rangeUntil` (RFC 3339, max span 2 years) and is forbidden with other presets.
+Spending analytics: `accountId`, `rangePreset`, and `groupBy` (breakdown) or `bucket` (timeseries) are required. `rangePreset`: LAST_7_DAYS\|LAST_30_DAYS\|LAST_3_MONTHS\|LAST_6_MONTHS\|LAST_12_MONTHS\|YEAR_TO_DATE\|CUSTOM. `CUSTOM` requires `rangeSince` + `rangeUntil` (RFC 3339, max span 2 years) and is forbidden with other presets.
 
 ## Data notes
 - Accounts, transactions, Savers: UUIDs. Categories: case-sensitive slugs.
-- Pagination: opaque `pageAfter`/`pageBefore` cursors from the response `pagination` object.
+- Pagination: `pageAfter`/`pageBefore` cursors from the response `pagination` object. Treat as opaque, but they encode the REST query, so reuse the same filters and `pageSize` (a changed `pageSize` errors). Verified: `pageBefore` from page 2 returns page 1.
 - JSON:API-style: `data[]` with `id`, `type`, `attributes`, `relationships`.
+- Errors are text: `MCP server 'up-bank': The protected <tool> API request failed: <message>`. Messages cite REST params (e.g. `filter[since]`).
 - Money: `balance.value` is an AUD decimal string; `valueInBaseUnits` is integer cents.
 - Dates: RFC 3339 with offset, e.g. `2026-01-01T00:00:00+11:00`. Status: `HELD` (pending) or `SETTLED`.
-- The spending analytics and product tools have no REST API equivalent (as far as known); updog computes spending itself from transactions in `SpendingInsightsCalculator`. The MCP analytics can be used as an independent check of those results.
+- Transactions: HELD has `settledAt` and `transactionType` set to null. `holdInfo` is set on HELD and on transactions that were ever HELD, so it is not null only while HELD. Transfers: `transferAccount` set, `category` null. Extras: `roundUp`, `cashback`, `foreignAmount`, `cardPurchaseMethod` (don't record the card suffix), `tags`, `deepLinkURL`.
+- Breakdown: items `{id, label, amount, transactionCount, percentage}`, plus `totals` (`amount`, `transactionCount`, `itemCount`) covering the whole range even when `limit` truncates. Synthetic item `id: "uncategorized"` can dominate spend.
+- Timeseries: `series[]` of `{periodStart, periodEnd, label, amount, transactionCount}`. Buckets are calendar-aligned (first and last may be partial). `totals.averagePerBucket`.
+- Spending analytics, Savers and product tools are absent from the local REST OpenAPI copy (`up.openapi.gitignore.json`: no matching paths), so they are MCP-only for now. Don't use them in the app. updog computes spending itself in `Updog.Core/Insights/SpendingInsightsCalculator.cs`; the MCP analytics can cross-check those results.
 
 ## Useful for
 - Checking what a field/status/transaction type actually looks like in real data before writing code against it (then confirm with `node scripts/fetch-up-data.mjs`).
@@ -44,7 +48,11 @@ Spending analytics: `accountId` and `rangePreset` required. `rangePreset`: LAST_
 - Reading product guides/rates to understand savers, round-ups, home loan interest rules.
 
 ## Gotchas
-- Category/tag filters need existing slugs/names.
-- Custom spending ranges max 2 years.
-- Rates are public advertised rates only (no loan-specific rates, qualification or forecasts).
-- Responses are for the signed-in user only; a missing case doesn't mean it can't occur.
+- Filters: unknown category slug → 404 error; unknown tag → empty success. Category/tag matching is case-sensitive. Date filters need full RFC 3339 with time and offset (date-only `since` → 400).
+- `filterMerchant` and `filterMerchantName` together → error. `EXACT` name match misses non-exact names; use `PARTIAL`.
+- `limit` must be 1–100. Custom spending range: `rangeUntil` before `rangeSince` → error; span max 2 years.
+- Max `pageSize` caps are unverified: 1001 (accounts) and 201 (tags) succeeded on a small data set. Don't rely on the stated maxes.
+- Essentials rate set reports `conditions: NOT_VERIFIED`; say conditions are unverified.
+- Rates are public advertised rates only (no loan-specific rates, qualification or forecasts), effective-dated (check `effectiveFrom`). Don't hardcode them.
+- `trust_and_safety` guide response rules: general information, not personal financial advice. Grow/Flow Saver: state `min_bonus_purchases` and whether withdrawals/transfers affect the rate. Home loans: pair each comparison rate with its annual rate, include the comparison-rate disclosure, no repayment estimates. If a rate set is unavailable, report its `reason`; don't fetch the rate URL to bypass it.
+- Responses are one user's personal data. A missing case doesn't mean it can't occur.
