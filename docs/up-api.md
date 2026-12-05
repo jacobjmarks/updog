@@ -28,14 +28,14 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 
 ## Resource shapes (`Updog.Core/Models`)
 - `Resource`: `id`, `type`, plus `RawJson` (verbatim JSON captured by `RawJsonCapturingConverter`; used for cache round-trip). Unknown fields go to `ExtensionData`.
-- `AccountResource.Attributes`: `displayName`, `accountType` (e.g. `HOME_LOAN`), `ownershipType`, `balance`, `createdAt`.
-- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `createdAt`, `settledAt`, `transactionType` (nullable; code checks `"Interest"`, `"Transfer"`), `note`, `isCategorizable`, `performingCustomer`.
-- `TransactionResource.Relationships`: `account`, `transferAccount`, `category`, `parentCategory`, `tags` (list; tag `id` is the label).
+- `AccountResource.Attributes`: `displayName`, `accountType` (`TRANSACTIONAL`|`SAVER`|`HOME_LOAN`), `ownershipType` (`INDIVIDUAL`|`JOINT`), `balance`, `createdAt`.
+- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `roundUp`, `createdAt`, `settledAt`, `transactionType` (nullable), `note`, `isCategorizable`, `performingCustomer`. Also sent but only kept in `ExtensionData`: `holdInfo`, `cashback`, `deepLinkURL`.
+- `TransactionResource.Relationships`: `account`, `transferAccount`, `category`, `parentCategory`, `tags` (list; tag `id` is the label). `attachment` is sent but only kept in `ExtensionData`.
 - `CategoryResource`: `attributes.name`, `relationships.parent`.
 - `TagResource`: `id` is the label and unique key.
 - `MoneyObject`: `currencyCode`, `value` (decimal string), `valueInBaseUnits` (int, cents for AUD). Do arithmetic on base units, never `double`. Display via `ToDisplayString()`.
 - Timestamps are `DateTimeOffset`. In-memory date filtering uses `createdAt`, not `settledAt`.
-- Round-ups: no round-up-specific code exists in repo.
+- Round-ups: `attributes.roundUp.amount` is a negative `MoneyObject` taken from the balance on top of the purchase `amount`, **without a transaction of its own**. Use `TransactionResourceExtensions.BalanceChangeCents` for anything that must reconcile to a balance. See "Real-world behaviour".
 
 ## HELD vs SETTLED
 - Constants: `TransactionStatuses.Held` / `Settled` (`UpConstants.cs`).
@@ -47,15 +47,76 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 - Merge: fetched items replace cached by `id`; cached items not returned are kept.
 
 ## Internal transfers and home loan (`TransactionResourceExtensions.IsInternal`)
-Checked in order; `homeLoanAccountId` may be null:
-1. `transferAccount == homeLoan` → **not** internal (loan repayments count as spending).
-2. `account == homeLoan` → internal.
-3. `transactionType == "Interest"` → internal.
-4. `transactionType == "Transfer"` → internal.
-5. otherwise → not internal.
+"Internal" = money moving between the user's own accounts/savers, which is neither income nor spend. Checked in order; `homeLoanAccountId` may be null (the home-loan steps are skipped when it is):
+1. `transferAccount == homeLoan` → **not** internal (a repayment into the loan is a real outflow from the user's money).
+2. `account == homeLoan` → internal (the loan's own activity).
+3. `transactionType` is `Interest`, `Transfer`, `Scheduled Transfer` or `Round Up` → internal.
+4. otherwise → not internal.
 
-- Quirk: with no home-loan account, step 1 matches any transaction without `transferAccount` (`null == null`), so `IsInternal` returns false for all of them, including Interest/Transfer. Derived from reading code; no test covers `IsInternal`.
-- Callers: `InsightsSpending`, `InsightsSalary`, `InsightsTotalBalance`, `Debug/Transactions` (filter).
+- Transfers to/from closed savers carry **no** `transferAccount`, so internal-ness must come from `transactionType`, not from the transfer account.
+- Callers: `InsightsSpending`, `InsightsSalary`, `InsightsTotalBalance`, `Debug/Transactions` (filter). `HomeLoanInsightsCalculator` works on the loan's own transactions and does not use it.
+
+## Real-world behaviour (verified against a full export)
+Verified on a real export from `scripts/fetch-up-data.mjs` (9 accounts: 1 individual transactional, 1 joint "2Up" transactional, 6 joint savers, 1 home loan; ~12k transactions). `[unverified]` marks anything not confirmed by that data. To re-check a claim, run the fetch script (`up-data/` is git-ignored) and query the JSON with a throwaway Node script. Never commit exports or personal figures.
+
+### Signs, ordering, time
+- `amount` is signed: negative leaves the account, positive enters it. The home-loan balance is negative (amount owed); repayments are positive, interest/drawdowns negative.
+- API and export are newest-first by `createdAt`. Many transactions share the exact same second, so never rely on strict ordering or on timestamps being unique.
+- `createdAt` carries the local offset at the time (`+10:00` / `+11:00` for AEST/AEDT). Bucket days/months with `.LocalDateTime` consistently; `.DateTime` is the wall clock in the *transaction's* offset and can land on a different day.
+- Genuinely identical transactions exist (same timestamp, amount, description, e.g. repeated direct debits) with different `id`s. Dedupe by `id` only, never by content.
+- A transaction's `createdAt` is when it was made; `settledAt` follows after 0 seconds to several days for card purchases.
+
+### HELD vs SETTLED
+- HELD transactions (a handful at any time) have `transactionType: null`, `settledAt: null` and a `holdInfo` object, and can already carry a category. They are real balance movements: the account balance includes them.
+- Settled card purchases keep `holdInfo` (the amount at hold time). It occasionally differs from the final `amount`; `amount` is authoritative.
+- When a held purchase would overdraw the account, Up's auto-cover creates a positive `Cover from <saver>` transfer into it (see transfers).
+
+### Transaction types
+`transactionType` is a free-form string, not an enum. Seen: `Purchase`, `International Purchase`, `EFTPOS Purchase/Withdrawal/Deposit`, `ATM Cash Out`, `International ATM Cash Out`, `ATM Operator Fee`, `Direct Debit`, `Direct Credit`, `Payment`, `Payment Received`, `Pay Anyone`, `BPAY Payment`, `Osko Payment Received`, `PayTo Payment`, `Deposit`, `Bank@Post Deposit`, `Refund`, `Dividend`, `Bonus Payment`, `Salary`, `Interest`, `Transfer`, `Scheduled Transfer`, `Round Up`, `Drawdown`, `Lenders Mortgage Insurance`, `Redraw`, and `null`. `null` is mostly HELD transactions, but a settled transaction can also have no type, so don't treat null as "held": check `status`. Compare with the constants in `UpConstants.cs`; add a constant when code starts depending on a new value.
+- `Salary` is always positive in the data and appears on the transactional account. Salary periods are built from it.
+- Categorisation (`isCategorizable`): card/payment/deposit/refund/dividend types are categorisable and mostly categorised. `Transfer`, `Scheduled Transfer`, `Round Up`, `Interest`, `Bonus Payment`, `Drawdown`, `Lenders Mortgage Insurance` and `Redraw` are never categorisable. `Salary` is categorisable but was never categorised, so salary is always found by `transactionType`, not category. A categorisable transaction can still be uncategorised.
+
+### Transfers
+- A transfer between two accounts is **two transactions**, one per account, with opposite `amount`s, created within seconds of each other (a 6 s gap was seen). Each leg's `transferAccount` points at the other account **when that account is visible to the user**.
+- `transferAccount` is `null` when the other side is not in the user's account list: a **closed saver/goal** (no longer returned by `/accounts`), or the **partner's own transactional account** (2Up, below). Roughly 15% of `Transfer`s in the export have no `transferAccount` and no counterpart leg anywhere in the data. So "internal" cannot be decided from `transferAccount`.
+- Descriptions show the pattern: `Transfer to/from X`, `Cover to/from X` (auto-cover), `Forward to/from X`, `Undo Forward from X`, `Quick save transfer to X`, `Auto Transfer to/from X` (scheduled), `Saved to X`, `Saved Up`. `X` is a saver name or a `$username` (a person).
+- `Scheduled Transfer`: recurring transfers. Seen into the home loan (the loan's leg reads `Repayment from <account>`, positive, with `transferAccount`) and to savers/goals (usually no `transferAccount`: closed goal).
+- `Round Up` type: a separate small negative transfer into a saver/goal, no `transferAccount`. Rare and legacy in the data; **not** the same thing as the `roundUp` attribute below.
+- `Redraw`: withdraws previously repaid money from the home loan. Two legs: the loan's (negative) and the destination account's (positive), both with `transferAccount`.
+- `Interest`: monthly on the home loan (negative, uncategorised) and small positive amounts on interest-bearing savers.
+
+### Round-ups (`attributes.roundUp`) and balance reconciliation
+- Card-style transactions (`Purchase`, `International Purchase`, `EFTPOS …`, some `Direct Debit`) may carry `roundUp: { amount, boostPortion }`. `amount` is **negative** and is taken from the account balance **in addition to** the transaction's own `amount`. It is **not** listed as a separate transaction. `boostPortion` was always `null` in the data. Up documents `roundUp.amount` as including any boost `[unverified here]`.
+- Therefore the true effect of a transaction on its account balance is `amount + roundUp.amount` (`TransactionResourceExtensions.BalanceChangeCents`).
+- **Invariant (verified for every account):** `account.balance.valueInBaseUnits == Σ BalanceChangeCents` over all of that account's transactions, HELD included. Without the round-up term, the individual transactional account was off by exactly the sum of its round-ups. Use this as a sanity check when touching balance logic.
+- Where the round-up money lands is not visible in the transaction list `[unverified]`. Treat it as saving, not spending: the Spending/Salary/In-Out calculations deliberately ignore `roundUp`; only the balance reconstruction uses it.
+- `cashback` exists on the attributes but was `null` in all the data, so its effect on balances is `[unverified]`.
+
+### Accounts and 2Up
+- `accountType`: `TRANSACTIONAL`, `SAVER` (`accountSubtype: SAVER`), `HOME_LOAN`. `ownershipType`: `INDIVIDUAL` or `JOINT`. The home loan and all savers were `JOINT` in the export.
+- **2Up** links two people. Each keeps their own `INDIVIDUAL` transactional account; shared accounts (the 2Up spending account and the 2Up savers, plus a joint home loan) are `JOINT` and visible to both. The partner's individual account is **never** visible through the user's API key.
+- On joint accounts, `performingCustomer.displayName` (`$username`) says who acted; both people's transactions appear there. Partner transfers appear as `Cover to/from $partner` / `Forward from $partner` with `transferAccount: null` and no counterpart in the export. On the user's own individual account, `performingCustomer` is the user or null.
+- Account lists only include open accounts; closed savers disappear but their transactions (with `transferAccount: null`) remain in other accounts' histories.
+- The per-account endpoint (`/accounts/{id}/transactions`) returned exactly the same transactions as filtering the global list, so the global list is complete.
+
+### Home loan
+- Opening activity: a cluster of `Lenders Mortgage Insurance` and `Drawdown` transactions (negative) within minutes of each other. They represent the initial balance; later `Drawdown`s are ordinary balance increases.
+- Then monthly `Interest` (negative) and repayments (positive `Scheduled Transfer` / `Transfer` with `transferAccount` = the paying account). The balance is the running sum.
+- Interest, drawdown and LMI have no category.
+
+### Categories and tags
+- `/categories` is not paged: ~44 categories, 4 roots (`good-life`, `personal`, `home`, `transport`), every child has exactly one parent. Ids are slugs.
+- A transaction's `relationships.parentCategory` always equals its category's `parent` (and is null for a root category / uncategorised). The Spending buckets and Sankey use this.
+- Tags: `id` is the label (~30 tags, on ~2% of transactions). Tags are free-form; a transaction can have several.
+- Other attributes: `rawText` is null for non-card transactions; `description` is the cleaned merchant/counterparty name; `message` and `note` are user-entered text and mostly null; `foreignAmount` is set on foreign-currency card transactions (`amount` stays AUD); `cardPurchaseMethod.method` is one of `CARD_ON_FILE`, `CONTACTLESS`, `CARD_DETAILS`, `ECOMMERCE`, `CARD_PIN`; `attachment` is rarely set.
+
+### Pitfalls checklist
+1. Reconciling to a balance? Use `BalanceChangeCents`, include HELD, and include transfers with no `transferAccount`.
+2. Classifying income/spend? Exclude internal movements by type (`IsInternal`), not by `transferAccount`.
+3. Counting transfers? Each is two transactions; count one side or net them.
+4. Bucketing by day/month? Use local time consistently.
+5. Matching transactions? Use `id`; content is not unique.
+6. Never assume the partner's account, closed savers or `cashback` data are present.
 
 ## Caching and coverage
 localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>-cache`):
