@@ -43,6 +43,16 @@ public sealed class TransactionResourceExtensionsTests
     }
 
     [Fact]
+    public void IsInternal_TransferWithoutTransferAccount_IsInternalWithOrWithoutHomeLoan()
+    {
+        // Real Up data: transfers to/from closed savers (e.g. "Cover from Savings") carry no transferAccount.
+        var txn = new TransactionBuilder().Account(Spending).Type("Transfer").Build();
+
+        Assert.True(txn.IsInternal(HomeLoan));
+        Assert.True(txn.IsInternal(null));
+    }
+
+    [Fact]
     public void IsInternal_OrdinaryCardPurchase_IsNotInternal()
     {
         var txn = new TransactionBuilder().Account(Spending).Type("Card Purchase").Build();

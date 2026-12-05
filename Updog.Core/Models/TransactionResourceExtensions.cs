@@ -8,11 +8,15 @@ public static class TransactionResourceExtensions
         var accountId = transaction.Relationships?.Account?.Data?.Id;
         var transferAccountId = transaction.Relationships?.TransferAccount?.Data?.Id;
 
-        if (transferAccountId == homeLoanAccountId)
-            return false;
+        // Without a home loan there is nothing to compare against: a null transfer account must not match.
+        if (homeLoanAccountId is not null)
+        {
+            if (transferAccountId == homeLoanAccountId)
+                return false;
 
-        if (accountId == homeLoanAccountId)
-            return true;
+            if (accountId == homeLoanAccountId)
+                return true;
+        }
 
         if (type == "Interest")
             return true;
