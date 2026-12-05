@@ -258,24 +258,13 @@ public sealed class SpendingInsightsCalculatorTests
     }
 
     [Fact]
-    public void Calculate_NullSinceWithNoTransactions_FallsBackToTodayNotMonthStart_SoRangeIsEmptyMidMonth()
+    public void Calculate_NullSinceWithNoTransactions_FallsBackToCurrentMonth()
     {
-        // Characterises existing behaviour (likely bug, unreachable from the page): the fallback start is
-        // "today" rather than the first of the month, so mid-month it lies after the end month.
         var insights = SpendingInsightsCalculator.Calculate(
             [], ById(), SpendingInsightsCalculator.AllValue, SpendingInsightsCalculator.AllValue, since: null, until: null, Now);
 
-        Assert.Empty(insights.Months);
-        Assert.Equal(0m, insights.MonthlyAverage);
-    }
-
-    [Fact]
-    public void Calculate_NullSinceWithNoTransactionsOnFirstOfMonth_HasCurrentMonth()
-    {
-        var insights = SpendingInsightsCalculator.Calculate(
-            [], ById(), SpendingInsightsCalculator.AllValue, SpendingInsightsCalculator.AllValue, since: null, until: null, Local(2024, 6, 1));
-
         Assert.Equal([new DateOnly(2024, 6, 1)], insights.Months);
+        Assert.Equal(0m, insights.MonthlyAverage);
     }
 
     [Fact]

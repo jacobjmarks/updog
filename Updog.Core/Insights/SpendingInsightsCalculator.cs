@@ -94,7 +94,7 @@ public static class SpendingInsightsCalculator
         var today = DateOnly.FromDateTime(now.LocalDateTime);
         var startMonth = since.HasValue
             ? new DateOnly(since.Value.Year, since.Value.Month, 1)
-            : EarliestMonth(transactions, today);
+            : EarliestMonth(transactions, new DateOnly(today.Year, today.Month, 1));
         var endMonth = until.HasValue
             ? new DateOnly(until.Value.Year, until.Value.Month, 1)
             : new DateOnly(today.Year, today.Month, 1);
