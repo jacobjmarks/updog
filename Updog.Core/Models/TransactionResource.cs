@@ -62,6 +62,7 @@ public sealed class TransactionAttributes
     public string? Message { get; set; } = null!;
     public MoneyObject Amount { get; set; } = null!;
     public MoneyObject? ForeignAmount { get; set; } = null!;
+    public RoundUpObject? RoundUp { get; set; }
     public CardPurchaseMethodObject? CardPurchaseMethod { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? SettledAt { get; set; }
@@ -69,6 +70,18 @@ public sealed class TransactionAttributes
     public NoteObject? Note { get; set; }
     public bool IsCategorizable { get; set; }
     public PerformingCustomerObject? PerformingCustomer { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+}
+
+/// <summary>A round-up applied to a purchase. Up takes it from the account balance together with the purchase but
+/// does not list it as a transaction of its own.</summary>
+public sealed class RoundUpObject
+{
+    /// <summary>Negative, like any outgoing amount.</summary>
+    public MoneyObject Amount { get; set; } = null!;
+    public MoneyObject? BoostPortion { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }

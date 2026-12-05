@@ -73,7 +73,8 @@ public static class TotalBalanceInsightsCalculator
     /// <paramref name="scopedTransactions"/> must be exactly the transactions belonging to the
     /// accounts whose balances make up <paramref name="currentTotalCents"/>. No type filtering is
     /// applied here: every transaction is a real balance movement (both legs of an internal transfer
-    /// are present in the full history, so they net out at the total level).
+    /// are present in the full history, so they net out at the total level). Round-ups count too: Up
+    /// deducts them with the purchase (see <see cref="TransactionResourceExtensions.BalanceChangeCents"/>).
     /// </summary>
     public static IReadOnlyList<BalancePoint> ComputeBalanceSeries(
         IEnumerable<TransactionResource> scopedTransactions, long currentTotalCents, DateOnly startDay, DateOnly anchorDay, CancellationToken ct = default)
@@ -83,7 +84,7 @@ public static class TotalBalanceInsightsCalculator
 
         var centsByDay = scopedTransactions
             .GroupBy(TransactionDay)
-            .ToDictionary(g => g.Key, g => g.Sum(t => (long)t.Attributes.Amount.ValueInBaseUnits));
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.BalanceChangeCents()));
 
         var descending = new List<BalancePoint>();
         var running = currentTotalCents;

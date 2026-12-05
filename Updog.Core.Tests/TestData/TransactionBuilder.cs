@@ -10,6 +10,7 @@ public sealed class TransactionBuilder
     private string _status = TransactionStatuses.Settled;
     private string _description = "Test transaction";
     private int _cents;
+    private int _roundUpCents;
     private DateTimeOffset _createdAt = new(2024, 1, 15, 9, 0, 0, TimeSpan.FromHours(11));
     private DateTimeOffset? _settledAt;
     private string? _type;
@@ -23,6 +24,8 @@ public sealed class TransactionBuilder
     public TransactionBuilder Status(string status) { _status = status; return this; }
     public TransactionBuilder Description(string description) { _description = description; return this; }
     public TransactionBuilder Cents(int cents) { _cents = cents; return this; }
+    /// <summary>Round-up amount in cents (negative, as Up reports it).</summary>
+    public TransactionBuilder RoundUp(int cents) { _roundUpCents = cents; return this; }
     public TransactionBuilder CreatedAt(DateTimeOffset createdAt) { _createdAt = createdAt; return this; }
     public TransactionBuilder SettledAt(DateTimeOffset? settledAt) { _settledAt = settledAt; return this; }
     public TransactionBuilder Type(string? type) { _type = type; return this; }
@@ -48,6 +51,15 @@ public sealed class TransactionBuilder
                 ValueInBaseUnits = _cents,
             },
             CreatedAt = _createdAt,
+            RoundUp = _roundUpCents == 0 ? null : new RoundUpObject
+            {
+                Amount = new MoneyObject
+                {
+                    CurrencyCode = "AUD",
+                    Value = (_roundUpCents / 100m).ToString("0.00", CultureInfo.InvariantCulture),
+                    ValueInBaseUnits = _roundUpCents,
+                },
+            },
             SettledAt = _settledAt,
             TransactionType = _type,
         },

@@ -2,6 +2,11 @@ namespace Updog.Core.Models;
 
 public static class TransactionResourceExtensions
 {
+    /// <summary>Total effect on the account balance, in cents: the amount plus any round-up, which Up deducts with
+    /// the purchase without listing a separate transaction.</summary>
+    public static long BalanceChangeCents(this TransactionResource transaction) =>
+        transaction.Attributes.Amount.ValueInBaseUnits + (transaction.Attributes.RoundUp?.Amount.ValueInBaseUnits ?? 0);
+
     public static bool IsInternal(this TransactionResource transaction, string? homeLoanAccountId)
     {
         var type = transaction.Attributes.TransactionType;

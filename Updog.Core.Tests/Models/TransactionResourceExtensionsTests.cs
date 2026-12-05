@@ -73,6 +73,26 @@ public sealed class TransactionResourceExtensionsTests
     }
 
     [Fact]
+    public void BalanceChangeCents_AddsTheRoundUpReadFromRealJson()
+    {
+        const string json = """
+            {
+              "type": "transactions", "id": "t",
+              "attributes": {
+                "status": "SETTLED", "description": "Amazon", "createdAt": "2023-09-21T14:20:30+10:00",
+                "amount": { "currencyCode": "AUD", "value": "-29.69", "valueInBaseUnits": -2969 },
+                "roundUp": { "amount": { "currencyCode": "AUD", "value": "-0.31", "valueInBaseUnits": -31 }, "boostPortion": null }
+              }
+            }
+            """;
+
+        var txn = System.Text.Json.JsonSerializer.Deserialize<TransactionResource>(json, UpBankApiClient.JsonOptions)!;
+
+        Assert.Equal(-3000, txn.BalanceChangeCents());
+        Assert.Equal(-1000, new TransactionBuilder().Cents(-1000).Build().BalanceChangeCents());
+    }
+
+    [Fact]
     public void IsInternal_OrdinaryCardPurchase_IsNotInternal()
     {
         var txn = new TransactionBuilder().Account(Spending).Type("Card Purchase").Build();

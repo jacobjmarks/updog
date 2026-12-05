@@ -110,6 +110,18 @@ public sealed class TotalBalanceInsightsCalculatorTests
     }
 
     [Fact]
+    public void ComputeBalanceSeries_RoundUpsMoveTheBalanceWithThePurchase()
+    {
+        // Up lists only the purchase (-$10.00) but also deducts a $0.50 round-up from the balance.
+        TransactionResource[] transactions = [Txn(-10_00, 6, 15).RoundUp(-50).Build()];
+
+        var series = TotalBalanceInsightsCalculator.ComputeBalanceSeries(
+            transactions, 1_000_00, new DateOnly(2024, 6, 14), new DateOnly(2024, 6, 15));
+
+        Assert.Equal([1_010.50m, 1_000m], series.Select(p => p.Balance));
+    }
+
+    [Fact]
     public void ComputeBalanceSeries_SingleDay_ReturnsCurrentBalance()
     {
         var day = new DateOnly(2024, 6, 15);
