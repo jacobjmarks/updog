@@ -61,6 +61,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 - Home-loan accounts and internal transfers are excluded from spending/income insights (see `TransactionResourceExtensions.IsInternal`).
 - Read [docs/up-api.md](docs/up-api.md) before touching anything that interprets Up data. Key traps: a transfer is two transactions; `transferAccount` is null for closed savers and the 2Up partner, so internal-ness comes from `transactionType`; `roundUp` is deducted from the balance but is not a transaction (use `BalanceChangeCents` to reconcile to a balance); bucket days in local time; dedupe by `id` only.
 - Verify claims about Up behaviour against a real export (`node scripts/fetch-up-data.mjs`, then query `up-data/*.json`; the transactions file can and will be very large, so summarise rather than print it). Record anything new in `docs/up-api.md`. The export is a single user's data, so absence of a case there doesn't mean it can't occur for other users: stay defensive.
+- An Up Bank MCP server (`up-bank-*` tools, read-only) may be available. It is **not part of updog**: use it only for research, testing and verification, never as an app dependency or data source. Its data (like the REST API's) is one individual's personal info, so don't commit real values and don't generalise from it. Details: [docs/up-mcp.md](docs/up-mcp.md).
 - SonarAnalyzer runs on build; keep new code free of new warnings. Nullable is enabled.
 - Keep new pure calculation logic out of components where practical, so it can be unit tested.
 

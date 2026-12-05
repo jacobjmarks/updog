@@ -1,6 +1,6 @@
 # Up API notes
 
-Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = not confirmed in code or Up docs.
+Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = not confirmed in code or Up docs. Up's read-only MCP server can help verify behaviour (research only, not an app feature): see [up-mcp.md](up-mcp.md).
 
 ## Access and auth
 - Base URL `https://api.up.com.au`; all paths under `api/v1/` (`Updog.Core/Api/UpBankApiClient.cs`).
