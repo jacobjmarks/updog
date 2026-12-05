@@ -1,7 +1,8 @@
 namespace Updog.Core.Insights;
 
 /// <summary>One flow in the salary Sankey: <paramref name="Source"/> to <paramref name="Target"/> carrying
-/// <paramref name="Cents"/>. Node labels embed their amount, so equal labels merge into one node.</summary>
+/// <paramref name="Cents"/>. Node names embed their amount and double as the chart's node identity; distinct nodes
+/// with equal labels are kept apart with invisible zero-width spaces.</summary>
 public sealed record SalaryFlowEdge(string Source, string Target, long Cents);
 
 /// <summary>Totals and Sankey flows for the span from one salary payment to the next (or to "now").</summary>

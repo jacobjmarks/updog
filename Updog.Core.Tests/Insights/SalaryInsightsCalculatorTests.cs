@@ -344,4 +344,23 @@ public sealed class SalaryInsightsCalculatorTests
         Assert.Equal([250_000, 100_000], periods.Select(p => p.SalaryIncomeCents));
         Assert.Equal(1_000, periods[0].TotalSpentCents);
     }
+
+    [Fact]
+    public void CategoriesWithTheSameNameAndAmount_StayDistinctNodes()
+    {
+        var categories = new[] { Cat("a", "Same"), Cat("b", "Same") };
+        var periods = Calculate(
+        [
+            Salary(28, 100_000),
+            Tx(29, -5_000).Category("a").Build(),
+            Tx(29, -5_000).Category("b").Build(),
+        ], categories);
+
+        var period = Assert.Single(periods);
+        var spentNode = Node("Spent", 10_000);
+        var categoryTargets = period.Edges.Where(e => e.Source == spentNode).Select(e => e.Target).ToList();
+
+        Assert.Equal(2, categoryTargets.Distinct().Count());
+        Assert.All(categoryTargets, t => Assert.StartsWith(Node("Same", 5_000), t));
+    }
 }

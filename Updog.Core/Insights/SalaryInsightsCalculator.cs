@@ -14,7 +14,13 @@ public static class SalaryInsightsCalculator
     private const string UnspentNode = "Unspent";
     private const string UncategorizedDisplay = "Uncategorized";
 
+    private const char ZeroWidthSpace = '\u200B';
+
     private sealed record CategoryPath(string ParentKey, string ParentDisplay, string ChildKey, string ChildDisplay);
+
+    private readonly record struct FlowNode(string Key, string Label);
+
+    private readonly record struct KeyedEdge(FlowNode Source, FlowNode Target, long Cents);
 
     /// <summary>Builds up to <see cref="MaxPeriodsToLoad"/> salary periods, newest first. Empty when there is no
     /// positive Salary transaction. Internal transactions (see <see cref="TransactionResourceExtensions.IsInternal"/>)
@@ -93,14 +99,11 @@ public static class SalaryInsightsCalculator
             totalSpentCents += amountCents;
 
             // Explicitly treat missing/unresolvable category mapping as Uncategorized.
-            if (!HasResolvableCategory(transaction, categoriesById))
+            if (!TryResolveCategoryPath(transaction, categoriesById, out var categoryPath))
             {
                 uncategorizedSpentCents += amountCents;
                 continue;
             }
-
-            if (!TryResolveCategoryPath(transaction, categoriesById, out var categoryPath))
-                continue;
 
             parentDisplayNames[categoryPath.ParentKey] = categoryPath.ParentDisplay;
 
@@ -192,27 +195,27 @@ public static class SalaryInsightsCalculator
         IReadOnlyDictionary<string, Dictionary<string, long>> childTotalsByParentCents,
         IReadOnlyDictionary<string, Dictionary<string, string>> childDisplayByParent)
     {
-        var edges = new List<SalaryFlowEdge>();
+        var edges = new List<KeyedEdge>();
 
-        var incomeSalaryNode = NodeWithAmount(IncomeSalaryNode, salaryIncomeCents);
-        var incomeOtherNode = NodeWithAmount(IncomeOtherNode, otherIncomeCents);
-        var spentNode = NodeWithAmount(SpentNode, flowSpentCents);
-        var unspentNode = NodeWithAmount(UnspentNode, flowUnspentCents);
+        var incomeSalaryNode = new FlowNode("income:salary", NodeWithAmount(IncomeSalaryNode, salaryIncomeCents));
+        var incomeOtherNode = new FlowNode("income:other", NodeWithAmount(IncomeOtherNode, otherIncomeCents));
+        var spentNode = new FlowNode("spent", NodeWithAmount(SpentNode, flowSpentCents));
+        var unspentNode = new FlowNode("unspent", NodeWithAmount(UnspentNode, flowUnspentCents));
 
         var spentShares = AllocateByLargestRemainder(flowSpentCents, salaryIncomeCents, otherIncomeCents);
         var unspentShares = AllocateByLargestRemainder(flowUnspentCents, salaryIncomeCents, otherIncomeCents);
 
         // Always materialize these core nodes even when values are zero.
-        edges.Add(new SalaryFlowEdge(incomeSalaryNode, spentNode, spentShares[0]));
-        edges.Add(new SalaryFlowEdge(incomeSalaryNode, unspentNode, unspentShares[0]));
+        edges.Add(new KeyedEdge(incomeSalaryNode, spentNode, spentShares[0]));
+        edges.Add(new KeyedEdge(incomeSalaryNode, unspentNode, unspentShares[0]));
 
         if (otherIncomeCents > 0)
         {
             if (spentShares[1] > 0)
-                edges.Add(new SalaryFlowEdge(incomeOtherNode, spentNode, spentShares[1]));
+                edges.Add(new KeyedEdge(incomeOtherNode, spentNode, spentShares[1]));
 
             if (unspentShares[1] > 0)
-                edges.Add(new SalaryFlowEdge(incomeOtherNode, unspentNode, unspentShares[1]));
+                edges.Add(new KeyedEdge(incomeOtherNode, unspentNode, unspentShares[1]));
         }
 
         foreach (var (parent, parentAmountCents) in parentTotalsCents)
@@ -222,9 +225,9 @@ public static class SalaryInsightsCalculator
                 continue;
 
             var parentDisplay = parentDisplayNames.GetValueOrDefault(parent, parent);
-            var parentNode = NodeWithAmount(parentDisplay, parentAmountCents);
+            var parentNode = new FlowNode($"category:{parent}", NodeWithAmount(parentDisplay, parentAmountCents));
 
-            edges.Add(new SalaryFlowEdge(spentNode, parentNode, parentAmountCents));
+            edges.Add(new KeyedEdge(spentNode, parentNode, parentAmountCents));
 
             if (!childTotalsByParentCents.TryGetValue(parent, out var childTotalsCents))
                 continue;
@@ -235,18 +238,18 @@ public static class SalaryInsightsCalculator
                 if (childAmountCents <= 0)
                     continue;
 
-                var childName = childDisplay?.GetValueOrDefault(childKey, childKey) ?? childKey;
-                var childNode = NodeWithAmount(childName, childAmountCents);
-
-                // Avoid self-loop artifacts when parent and child collapse to same node label/value.
-                if (string.Equals(parentNode, childNode, StringComparison.Ordinal))
+                // Avoid self-loop artifacts when a category is its own parent.
+                if (string.Equals(parent, childKey, StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                edges.Add(new SalaryFlowEdge(parentNode, childNode, childAmountCents));
+                var childName = childDisplay?.GetValueOrDefault(childKey, childKey) ?? childKey;
+                var childNode = new FlowNode($"category:{parent}/{childKey}", NodeWithAmount(childName, childAmountCents));
+
+                edges.Add(new KeyedEdge(parentNode, childNode, childAmountCents));
             }
         }
 
-        return edges;
+        return ToDisplayEdges(edges);
     }
 
     /// <summary>Splits <paramref name="totalCents"/> across <paramref name="weights"/> so the shares sum exactly
@@ -272,6 +275,30 @@ public static class SalaryInsightsCalculator
             shares[i]++;
 
         return shares;
+    }
+
+    /// <summary>Gives each node key one display name. Labels embed the amount, so distinct nodes can share a label;
+    /// the chart identifies nodes by name, so later ones get invisible zero-width spaces to stay separate.</summary>
+    private static List<SalaryFlowEdge> ToDisplayEdges(List<KeyedEdge> edges)
+    {
+        var namesByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var usedNames = new HashSet<string>(StringComparer.Ordinal);
+
+        string NameOf(FlowNode node)
+        {
+            if (namesByKey.TryGetValue(node.Key, out var name))
+                return name;
+
+            var padding = 0;
+            name = node.Label;
+            while (!usedNames.Add(name))
+                name = node.Label + new string(ZeroWidthSpace, ++padding);
+
+            namesByKey[node.Key] = name;
+            return name;
+        }
+
+        return [.. edges.Select(e => new SalaryFlowEdge(NameOf(e.Source), NameOf(e.Target), e.Cents))];
     }
 
     private static bool TryResolveCategoryPath(
@@ -304,12 +331,6 @@ public static class SalaryInsightsCalculator
 
         categoryPath = new CategoryPath(categoryId, childName, categoryId, childName);
         return true;
-    }
-
-    private static bool HasResolvableCategory(TransactionResource transaction, IReadOnlyDictionary<string, CategoryResource> categoriesById)
-    {
-        var categoryId = transaction.Relationships?.Category?.Data?.Id;
-        return !string.IsNullOrWhiteSpace(categoryId) && categoriesById.ContainsKey(categoryId);
     }
 
     private static Dictionary<string, long> ScaleParentTotals(
@@ -404,6 +425,6 @@ public static class SalaryInsightsCalculator
         }
     }
 
-    // Labels use current-culture currency formatting (en-AU in the app); equal labels merge into one Sankey node.
+    // Labels use current-culture currency formatting (en-AU in the app).
     private static string NodeWithAmount(string label, long cents) => $"{label} ({cents / 100m:C2})";
 }
