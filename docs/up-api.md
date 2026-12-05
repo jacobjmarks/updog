@@ -1,6 +1,6 @@
 # Up API notes
 
-Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = not confirmed in code or Up docs. Up's read-only MCP server can help verify behaviour (research only, not an app feature): see [up-mcp.md](up-mcp.md).
+Derived from code. Official docs: https://developer.up.com.au; spec snapshot in [up-openapi.json](up-openapi.json) (source: https://github.com/up-banking/api). `[unverified]` = not confirmed in code or Up docs. Up's read-only MCP server can help verify behaviour (research only, not an app feature): see [up-mcp.md](up-mcp.md).
 
 ## Access and auth
 - Base URL `https://api.up.com.au`; all paths under `api/v1/` (`Updog.Core/Api/UpBankApiClient.cs`).
@@ -20,6 +20,12 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 
 - App callers pass only `since`/`until` for transactions; status/category/tag filters are unused by callers found in code.
 - Dates are sent as ISO-8601 (`DateTimeOffset.ToString("o")`).
+
+## OpenAPI specification
+- [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 17 paths: accounts, attachments, categories, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
+- Snapshot: upstream commit `7fc11add01b5ccd154533d59684b79103e14ef8b` (2024-08-06, the latest change to the file when copied).
+- Don't hand-edit it. Refresh with `curl.exe -sL -o docs/up-openapi.json https://raw.githubusercontent.com/up-banking/api/master/v1/openapi.json` and update the commit above.
+- The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. It has no endpoints for Savers, spending analytics or product rates (those exist only in the MCP server, see [up-mcp.md](up-mcp.md)).
 
 ## Pagination
 - `GetAll*` extensions request `page[size]=100`.
