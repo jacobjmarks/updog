@@ -27,6 +27,19 @@
                     }
                 </MudSelect>
 
+                <MudSelect T="string" Value="_accountId" ValueChanged="OnAccountChanged" Label="Account"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 220px;"
+                           Disabled="_loading">
+                    @if (SpendingInsightsCalculator.HasAllTransactionalOption(_selectableAccounts))
+                    {
+                        <MudSelectItem T="string" Value="@SpendingInsightsCalculator.AllTransactionalValue"><i>Both Spending accounts</i></MudSelectItem>
+                    }
+                    @foreach (var account in _selectableAccounts)
+                    {
+                        <MudSelectItem T="string" Value="@account.Id">@account.Attributes.DisplayName</MudSelectItem>
+                    }
+                </MudSelect>
+
                 <MudSelect T="string" Value="_categoryFilter" ValueChanged="OnCategoryFilterChanged" Label="Category"
                            Variant="Variant.Outlined" Dense="true" Margin="Margin.Dense" Style="max-width: 220px;">
                     @foreach (var option in _categoryOptions)

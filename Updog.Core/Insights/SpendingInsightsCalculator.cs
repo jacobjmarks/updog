@@ -28,9 +28,64 @@ public static class SpendingInsightsCalculator
         new(UncategorizedBucket, "Uncategorized", "#fafafa"),
     ];
 
-    /// <summary>Drops internal transactions (see <see cref="TransactionResourceExtensions.IsInternal"/>).</summary>
-    public static List<TransactionResource> Spendable(IEnumerable<TransactionResource> transactions, string? homeLoanAccountId) =>
-        [.. transactions.Where(t => !t.IsInternal(homeLoanAccountId))];
+    /// <summary>Accounts spending can be viewed for: everything except home loans, transactional accounts first.</summary>
+    public static List<AccountResource> SelectableAccounts(IEnumerable<AccountResource> accounts) =>
+        [.. accounts
+            .Where(a => !a.IsHomeLoan())
+            .OrderBy(a => a.Attributes.AccountType == AccountTypes.Transactional ? 0 : 1)];
+
+    /// <summary>Account selection meaning every transactional account together (e.g. Spending + 2Up Spending).</summary>
+    public const string AllTransactionalValue = "__all_transactional__";
+
+    public static List<AccountResource> TransactionalAccounts(IEnumerable<AccountResource> accounts) =>
+        [.. accounts.Where(a => a.Attributes.AccountType == AccountTypes.Transactional)];
+
+    /// <summary>The combined option is only offered when there is more than one transactional account.</summary>
+    public static bool HasAllTransactionalOption(IEnumerable<AccountResource> selectableAccounts) =>
+        TransactionalAccounts(selectableAccounts).Count > 1;
+
+    /// <summary>The user's own (individual) transactional account, else any transactional account, else the first
+    /// selectable account; null when there are none.</summary>
+    public static AccountResource? DefaultAccount(IReadOnlyList<AccountResource> selectableAccounts) =>
+        selectableAccounts.FirstOrDefault(a =>
+            a.Attributes.AccountType == AccountTypes.Transactional && a.Attributes.OwnershipType == AccountOwnershipTypes.Individual)
+        ?? selectableAccounts.FirstOrDefault();
+
+    /// <summary>The initial selection: every transactional account together when there are several, otherwise
+    /// <see cref="DefaultAccount"/>'s id. Null when there are no selectable accounts.</summary>
+    public static string? DefaultSelection(IReadOnlyList<AccountResource> selectableAccounts) =>
+        HasAllTransactionalOption(selectableAccounts)
+            ? AllTransactionalValue
+            : DefaultAccount(selectableAccounts)?.Id;
+
+    /// <summary>Drops transactions that aren't spend from the perspective of <paramref name="account"/>.
+    /// For savers, money leaving to anywhere but another saver counts as spend (it is a transfer or cover to a
+    /// transactional account, which is how saver money actually gets spent), so
+    /// <see cref="TransactionResourceExtensions.IsInternal"/> would wrongly drop it. Every other account type
+    /// uses <see cref="TransactionResourceExtensions.IsInternal"/>.</summary>
+    public static List<TransactionResource> Spendable(
+        IEnumerable<TransactionResource> transactions, AccountResource account, IReadOnlyCollection<AccountResource> allAccounts)
+    {
+        if (!account.IsSaver())
+        {
+            var homeLoanAccountId = allAccounts.FindHomeLoanAccountId();
+            return [.. transactions.Where(t => !t.IsInternal(homeLoanAccountId))];
+        }
+
+        var saverIds = allAccounts.Where(a => a.IsSaver()).Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+        return [.. transactions.Where(t => !IsInternalToSaver(t, saverIds))];
+    }
+
+    // Transfers to closed savers carry no transfer account, so they can't be told apart from outflows to a transactional account.
+    private static bool IsInternalToSaver(TransactionResource transaction, HashSet<string> saverIds)
+    {
+        var type = transaction.Attributes.TransactionType;
+        if (type is TransactionTypes.Interest or TransactionTypes.RoundUp)
+            return true;
+
+        var transferAccountId = transaction.Relationships?.TransferAccount?.Data?.Id;
+        return transferAccountId is not null && saverIds.Contains(transferAccountId);
+    }
 
     /// <summary>Distinct tag ids, case-insensitively ordered.</summary>
     public static List<string> TagIds(IEnumerable<TransactionResource> transactions) =>

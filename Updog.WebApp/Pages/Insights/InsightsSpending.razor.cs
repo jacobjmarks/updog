@@ -27,6 +27,10 @@ public partial class InsightsSpending
     private List<FilterOption> _categoryOptions = [AllOption, UncategorizedOption];
     private List<FilterOption> _tagOptions = [AllOption, UntaggedOption];
 
+    private List<AccountResource> _allAccounts = [];
+    private List<AccountResource> _selectableAccounts = [];
+    private string? _accountId;
+
     private string _categoryFilter = AllValue;
     private string _tagFilter = AllValue;
     private bool _includeCurrentMonth;
@@ -60,14 +64,33 @@ public partial class InsightsSpending
     {
         _includeCurrentMonth = SpendingInsightsCalculator.IncludeCurrentMonthByDefault(DateTimeOffset.Now);
         await LoadCategoriesAsync(ct);
+        await LoadAccountsAsync(ct);
         await LoadAsync(ct);
+    }
+
+    private async Task LoadAccountsAsync(CancellationToken ct)
+    {
+        _allAccounts = [.. await AppState.DataSource.GetAccountsAsync(ct)];
+        _selectableAccounts = SpendingInsightsCalculator.SelectableAccounts(_allAccounts);
+        _accountId = SpendingInsightsCalculator.DefaultSelection(_selectableAccounts);
+    }
+
+    private async Task OnAccountChanged(string? accountId)
+    {
+        _accountId = accountId;
+        await ReloadAsync();
     }
 
     private async Task OnPresetChanged(InsightsTimeframePreset preset)
     {
+        _preset = preset;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
         try
         {
-            _preset = preset;
             if (DisposalToken.IsCancellationRequested)
                 return;
             _loading = true;
@@ -136,10 +159,20 @@ public partial class InsightsSpending
         {
             _now = DateTimeOffset.Now;
             (_since, _until) = InsightsTimeframe.ResolveWindow(_preset, _now);
-            var allTransactions = (await AppState.DataSource.GetTransactionsAsync(_since, _until, ct: ct)).ToList();
-            ct.ThrowIfCancellationRequested();
+            var selected = _accountId == SpendingInsightsCalculator.AllTransactionalValue
+                ? SpendingInsightsCalculator.TransactionalAccounts(_selectableAccounts)
+                : [.. _selectableAccounts.Where(a => a.Id == _accountId)];
 
-            _spendableTransactions = SpendingInsightsCalculator.Spendable(allTransactions, AppState.HomeLoanAccountId);
+            var transactions = new List<TransactionResource>();
+            foreach (var account in selected)
+            {
+                transactions.AddRange(await AppState.DataSource.GetTransactionsAsync(_since, _until, account.Id, ct));
+                ct.ThrowIfCancellationRequested();
+            }
+
+            _spendableTransactions = selected.Count == 0
+                ? []
+                : SpendingInsightsCalculator.Spendable(transactions, selected[0], _allAccounts);
 
             var tags = SpendingInsightsCalculator.TagIds(_spendableTransactions);
             _tagOptions = [AllOption, UntaggedOption, .. tags.Select(t => new FilterOption(t, t))];

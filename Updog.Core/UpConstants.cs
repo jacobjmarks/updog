@@ -2,7 +2,14 @@ namespace Updog.Core;
 
 public static class AccountTypes
 {
+    public const string Transactional = "TRANSACTIONAL";
+    public const string Saver = "SAVER";
     public const string HomeLoan = "HOME_LOAN";
+}
+
+public static class AccountOwnershipTypes
+{
+    public const string Individual = "INDIVIDUAL";
 }
 
 public static class TransactionStatuses

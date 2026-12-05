@@ -37,6 +37,25 @@ public sealed class SpendingInsightsCalculatorTests
     private static Dictionary<string, CategoryResource> ById(params CategoryResource[] categories) =>
         categories.ToDictionary(c => c.Id);
 
+    private const string Main = "main";
+    private const string Saver = "saver";
+    private const string OtherSaver = "other-saver";
+
+    private static AccountResource Account(string id, string type, string ownership = "INDIVIDUAL") => new()
+    {
+        Id = id,
+        Type = "accounts",
+        Attributes = new AccountAttributes { DisplayName = id, AccountType = type, OwnershipType = ownership },
+    };
+
+    private static List<AccountResource> Accounts(bool withHomeLoan = true) =>
+    [
+        Account(Main, AccountTypes.Transactional),
+        Account(Saver, AccountTypes.Saver, "JOINT"),
+        Account(OtherSaver, AccountTypes.Saver, "JOINT"),
+        .. withHomeLoan ? [Account(HomeLoan, AccountTypes.HomeLoan, "JOINT")] : Array.Empty<AccountResource>(),
+    ];
+
     private static SpendingInsights Calculate(
         IEnumerable<TransactionResource> transactions,
         Dictionary<string, CategoryResource>? categories = null,
@@ -45,9 +64,11 @@ public sealed class SpendingInsightsCalculatorTests
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,
         string? homeLoanAccountId = HomeLoan,
-        bool includeCurrentMonth = true)
+        bool includeCurrentMonth = true,
+        string accountId = Main)
     {
-        var spendable = SpendingInsightsCalculator.Spendable(transactions, homeLoanAccountId);
+        var accounts = Accounts(withHomeLoan: homeLoanAccountId is not null);
+        var spendable = SpendingInsightsCalculator.Spendable(transactions, accounts.Single(a => a.Id == accountId), accounts);
         return SpendingInsightsCalculator.Calculate(
             spendable, categories ?? [], categoryFilter, tagFilter, since ?? JanFirst, until, Now, includeCurrentMonth);
     }
@@ -405,16 +426,102 @@ public sealed class SpendingInsightsCalculatorTests
     [Fact]
     public void Spendable_DropsInternalTransactions_SoTagIdsAreOnlyFromSpend()
     {
+        var accounts = Accounts();
         var spendable = SpendingInsightsCalculator.Spendable(
         [
             Spend(100).Tags("b", "A").Build(),
             Spend(100).Type("Transfer").Tags("transfer-only").Build(),
             Spend(100).Tags("b").Build(),
         ],
-        HomeLoan);
+        accounts[0],
+        accounts);
 
         Assert.Equal(2, spendable.Count);
         Assert.Equal(["A", "b"], SpendingInsightsCalculator.TagIds(spendable));
+    }
+
+    [Fact]
+    public void Spendable_ForSaver_CountsTransfersOutToTransactionalAsSpend()
+    {
+        var insights = Calculate(
+        [
+            Spend(1_000).Id("toMain").Type("Transfer").TransferAccount(Main).Build(),
+            Spend(2_000).Id("cover").Type("Transfer").Build(),
+            Spend(4_000).Id("scheduledToMain").Type("Scheduled Transfer").TransferAccount(Main).Build(),
+            Spend(8_000).Id("toHomeLoan").Type("Scheduled Transfer").TransferAccount(HomeLoan).Build(),
+        ],
+        accountId: Saver);
+
+        Assert.Equal(["cover", "scheduledToMain", "toHomeLoan", "toMain"], insights.Transactions.Select(t => t.Id).Order());
+        Assert.Equal(150m, insights.TotalSpent);
+    }
+
+    [Fact]
+    public void Spendable_ForSaver_IgnoresMovesBetweenSaversAndInterest()
+    {
+        var insights = Calculate(
+        [
+            Spend(1_000).Id("toOtherSaver").Type("Transfer").TransferAccount(OtherSaver).Build(),
+            Spend(2_000).Id("interest").Type("Interest").Build(),
+            Spend(4_000).Id("roundUp").Type("Round Up").Build(),
+            Spend(8_000).Id("toMain").Type("Transfer").TransferAccount(Main).Build(),
+        ],
+        accountId: Saver);
+
+        Assert.Equal(["toMain"], insights.Transactions.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void SelectableAccounts_ExcludeHomeLoans_AndListTransactionalFirst()
+    {
+        var accounts = Accounts();
+        accounts.Insert(0, Account("first-saver", AccountTypes.Saver));
+
+        var selectable = SpendingInsightsCalculator.SelectableAccounts(accounts);
+
+        Assert.Equal(["main", "first-saver", "saver", "other-saver"], selectable.Select(a => a.Id));
+    }
+
+    [Fact]
+    public void TransactionalAccounts_ExcludesSaversAndHomeLoans()
+    {
+        var accounts = Accounts();
+        accounts.Add(Account("2up", AccountTypes.Transactional, "JOINT"));
+
+        Assert.Equal(["main", "2up"], SpendingInsightsCalculator.TransactionalAccounts(accounts).Select(a => a.Id));
+    }
+
+    [Fact]
+    public void DefaultSelection_IsAllTransactional_WhenThereAreSeveralTransactionalAccounts()
+    {
+        var accounts = Accounts();
+        accounts.Add(Account("2up", AccountTypes.Transactional, "JOINT"));
+
+        var selection = SpendingInsightsCalculator.DefaultSelection(SpendingInsightsCalculator.SelectableAccounts(accounts));
+
+        Assert.Equal(SpendingInsightsCalculator.AllTransactionalValue, selection);
+    }
+
+    [Fact]
+    public void DefaultSelection_IsTheSoleTransactionalAccount_WhenThereIsOne()
+    {
+        var selection = SpendingInsightsCalculator.DefaultSelection(SpendingInsightsCalculator.SelectableAccounts(Accounts()));
+
+        Assert.Equal(Main, selection);
+    }
+
+    [Fact]
+    public void DefaultAccount_PrefersIndividualTransactional()
+    {
+        var selectable = SpendingInsightsCalculator.SelectableAccounts(
+        [
+            Account("saver", AccountTypes.Saver),
+            Account("2up", AccountTypes.Transactional, "JOINT"),
+            Account("mine", AccountTypes.Transactional),
+        ]);
+
+        Assert.Equal("mine", SpendingInsightsCalculator.DefaultAccount(selectable)?.Id);
+        Assert.Null(SpendingInsightsCalculator.DefaultAccount([]));
     }
 
     [Fact]
