@@ -13,11 +13,11 @@ public sealed class HomeLoanInsightsCalculatorTests
 
     private static List<TransactionResource> Loan() =>
     [
-        Txn("Drawdown", -500_000_00, 1, 1).Build(),
-        Txn("Lenders Mortgage Insurance", -5_000_00, 1, 2).Build(),
-        Txn("Interest", -1_000_00, 2, 1).Build(),
-        Txn("Transfer", 2_500_00, 2, 5).Build(),
-        Txn("Interest", -990_00, 3, 1).Build(),
+        Txn(TransactionTypes.Drawdown, -500_000_00, 1, 1).Build(),
+        Txn(TransactionTypes.LendersMortgageInsurance, -5_000_00, 1, 2).Build(),
+        Txn(TransactionTypes.Interest, -1_000_00, 2, 1).Build(),
+        Txn(TransactionTypes.Transfer, 2_500_00, 2, 5).Build(),
+        Txn(TransactionTypes.Interest, -990_00, 3, 1).Build(),
     ];
 
     [Fact]
@@ -50,10 +50,10 @@ public sealed class HomeLoanInsightsCalculatorTests
     {
         var result = HomeLoanInsightsCalculator.Calculate(
         [
-            Txn("Drawdown", -100_000_00, 1, 1).Build(),
-            Txn("Transfer", 1_000_00, 1, 8).Build(),
-            Txn("Drawdown", -20_000_00, 2, 1).Build(),
-            Txn("Lenders Mortgage Insurance", -500_00, 2, 2).Build(),
+            Txn(TransactionTypes.Drawdown, -100_000_00, 1, 1).Build(),
+            Txn(TransactionTypes.Transfer, 1_000_00, 1, 8).Build(),
+            Txn(TransactionTypes.Drawdown, -20_000_00, 2, 1).Build(),
+            Txn(TransactionTypes.LendersMortgageInsurance, -500_00, 2, 2).Build(),
         ]);
 
         Assert.Equal(
@@ -90,7 +90,7 @@ public sealed class HomeLoanInsightsCalculatorTests
     [Fact]
     public void Calculate_SingleDrawdown_IsOneBalancePointAndNoInterest()
     {
-        var result = HomeLoanInsightsCalculator.Calculate([Txn("Drawdown", -250_000_50, 1, 1).Build()]);
+        var result = HomeLoanInsightsCalculator.Calculate([Txn(TransactionTypes.Drawdown, -250_000_50, 1, 1).Build()]);
 
         Assert.Equal([new HomeLoanPoint(Day(1, 1), 250_000.50m)], result.BalanceSeries);
         Assert.Equal(250_000.50m, result.TotalDrawdown);
@@ -104,9 +104,9 @@ public sealed class HomeLoanInsightsCalculatorTests
     {
         var result = HomeLoanInsightsCalculator.Calculate(
         [
-            Txn("Drawdown", -100_000_00, 1, 1).Build(),
-            Txn("Transfer", 1_000_00, 1, 8).Build(),
-            Txn("Transfer", 1_000_00, 1, 15).Build(),
+            Txn(TransactionTypes.Drawdown, -100_000_00, 1, 1).Build(),
+            Txn(TransactionTypes.Transfer, 1_000_00, 1, 8).Build(),
+            Txn(TransactionTypes.Transfer, 1_000_00, 1, 15).Build(),
         ]);
 
         Assert.Equal([100_000m, 99_000m, 98_000m], result.BalanceSeries.Select(p => p.Amount));
@@ -117,7 +117,7 @@ public sealed class HomeLoanInsightsCalculatorTests
     [Fact]
     public void Calculate_PrefersSettledAtOverCreatedAt()
     {
-        var settled = Txn("Interest", -10_00, 2, 1).SettledAt(Day(2, 3)).Build();
+        var settled = Txn(TransactionTypes.Interest, -10_00, 2, 1).SettledAt(Day(2, 3)).Build();
 
         var result = HomeLoanInsightsCalculator.Calculate([settled]);
 
@@ -128,7 +128,7 @@ public sealed class HomeLoanInsightsCalculatorTests
     [Fact]
     public void Calculate_LeadingNonDrawdown_StartsBalanceFromItsOwnAmount()
     {
-        var result = HomeLoanInsightsCalculator.Calculate([Txn("Interest", -10_00, 2, 1).Build(), Txn("Transfer", 4_00, 2, 2).Build()]);
+        var result = HomeLoanInsightsCalculator.Calculate([Txn(TransactionTypes.Interest, -10_00, 2, 1).Build(), Txn(TransactionTypes.Transfer, 4_00, 2, 2).Build()]);
 
         Assert.Equal([10m, 6m], result.BalanceSeries.Select(p => p.Amount));
     }
@@ -138,9 +138,9 @@ public sealed class HomeLoanInsightsCalculatorTests
     {
         var result = HomeLoanInsightsCalculator.Calculate(
         [
-            Txn("Drawdown", -100_000_00, 1, 1).Build(),
-            Txn("Scheduled Transfer", 1_000_00, 1, 8).Build(),
-            Txn("Redraw", -300_00, 1, 9).Build(),
+            Txn(TransactionTypes.Drawdown, -100_000_00, 1, 1).Build(),
+            Txn(TransactionTypes.ScheduledTransfer, 1_000_00, 1, 8).Build(),
+            Txn(TransactionTypes.Redraw, -300_00, 1, 9).Build(),
         ]);
 
         Assert.Equal(100_000m, result.TotalDrawdown);

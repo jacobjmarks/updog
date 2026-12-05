@@ -60,7 +60,7 @@ public sealed class RawJsonCapturingConverterTests
 
         Assert.Equal("txn-groceries", txn.Id);
         Assert.Equal("transactions", txn.Type);
-        Assert.Equal("SETTLED", txn.Attributes.Status);
+        Assert.Equal(TransactionStatuses.Settled, txn.Attributes.Status);
         Assert.Equal("Woolworths", txn.Attributes.Description);
         Assert.Equal(-4520, txn.Attributes.Amount.ValueInBaseUnits);
         Assert.Equal("Jacob", txn.Attributes.PerformingCustomer?.DisplayName);

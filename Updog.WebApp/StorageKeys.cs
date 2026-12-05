@@ -3,6 +3,7 @@ namespace Updog.WebApp;
 public static class StorageKeys
 {
     public const string ApiKey = "api-key";
+    public const string DarkMode = "updog:cfg:dark-mode";
 
     public const string TransactionsCache = "transactions";
     public const string AccountsCache = "accounts";

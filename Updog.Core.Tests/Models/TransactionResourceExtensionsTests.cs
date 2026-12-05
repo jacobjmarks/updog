@@ -19,7 +19,7 @@ public sealed class TransactionResourceExtensionsTests
     [Fact]
     public void IsInternal_TransferIntoHomeLoan_IsNotInternal()
     {
-        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type("Transfer").Build();
+        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type(TransactionTypes.Transfer).Build();
 
         Assert.False(txn.IsInternal(HomeLoan));
     }
@@ -27,16 +27,16 @@ public sealed class TransactionResourceExtensionsTests
     [Fact]
     public void IsInternal_TransferIntoHomeLoan_TakesPrecedenceOverTransferType()
     {
-        var txn = new TransactionBuilder().Account(HomeLoan).TransferAccount(HomeLoan).Type("Transfer").Build();
+        var txn = new TransactionBuilder().Account(HomeLoan).TransferAccount(HomeLoan).Type(TransactionTypes.Transfer).Build();
 
         Assert.False(txn.IsInternal(HomeLoan));
     }
 
     [Theory]
-    [InlineData("Interest")]
-    [InlineData("Transfer")]
-    [InlineData("Scheduled Transfer")]
-    [InlineData("Round Up")]
+    [InlineData(TransactionTypes.Interest)]
+    [InlineData(TransactionTypes.Transfer)]
+    [InlineData(TransactionTypes.ScheduledTransfer)]
+    [InlineData(TransactionTypes.RoundUp)]
     public void IsInternal_InterestAndSaverMovementTypes_AreInternal(string type)
     {
         var txn = new TransactionBuilder().Account(Spending).TransferAccount("other-account").Type(type).Build();
@@ -47,7 +47,7 @@ public sealed class TransactionResourceExtensionsTests
     [Fact]
     public void IsInternal_ScheduledTransferIntoHomeLoan_IsNotInternal()
     {
-        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type("Scheduled Transfer").Build();
+        var txn = new TransactionBuilder().Account(Spending).TransferAccount(HomeLoan).Type(TransactionTypes.ScheduledTransfer).Build();
 
         Assert.False(txn.IsInternal(HomeLoan));
     }
@@ -56,7 +56,7 @@ public sealed class TransactionResourceExtensionsTests
     public void IsInternal_RoundUpWithoutTransferAccount_IsInternal()
     {
         // Real Up data: round-ups into savers (including closed ones) never carry a transferAccount.
-        var txn = new TransactionBuilder().Account(Spending).Type("Round Up").Build();
+        var txn = new TransactionBuilder().Account(Spending).Type(TransactionTypes.RoundUp).Build();
 
         Assert.True(txn.IsInternal(HomeLoan));
         Assert.True(txn.IsInternal(null));
@@ -66,7 +66,7 @@ public sealed class TransactionResourceExtensionsTests
     public void IsInternal_TransferWithoutTransferAccount_IsInternalWithOrWithoutHomeLoan()
     {
         // Real Up data: transfers to/from closed savers (e.g. "Cover from Savings") carry no transferAccount.
-        var txn = new TransactionBuilder().Account(Spending).Type("Transfer").Build();
+        var txn = new TransactionBuilder().Account(Spending).Type(TransactionTypes.Transfer).Build();
 
         Assert.True(txn.IsInternal(HomeLoan));
         Assert.True(txn.IsInternal(null));
@@ -103,7 +103,7 @@ public sealed class TransactionResourceExtensionsTests
     [Fact]
     public void IsInternal_TransactionWithoutRelationships_UsesTypeOnly()
     {
-        var transfer = new TransactionBuilder().Type("Transfer").Build();
+        var transfer = new TransactionBuilder().Type(TransactionTypes.Transfer).Build();
         transfer.Relationships = null;
 
         Assert.True(transfer.IsInternal(HomeLoan));

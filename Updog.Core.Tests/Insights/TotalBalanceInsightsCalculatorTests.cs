@@ -210,8 +210,8 @@ public sealed class TotalBalanceInsightsCalculatorTests
         TransactionResource[] transactions =
         [
             Txn(100_00, 6, 15).Build(),
-            Txn(-40_00, 6, 15).Type("Transfer").Build(),
-            Txn(5_00, 6, 15).Type("Interest").Build(),
+            Txn(-40_00, 6, 15).Type(TransactionTypes.Transfer).Build(),
+            Txn(5_00, 6, 15).Type(TransactionTypes.Interest).Build(),
             Txn(-900_00, 6, 15).Account(HomeLoan).Build(),
         ];
 
@@ -240,7 +240,7 @@ public sealed class TotalBalanceInsightsCalculatorTests
     {
         TransactionResource[] transactions =
         [
-            Txn(-300_00, 6, 15).Type("Transfer").TransferAccount(HomeLoan).Build(),
+            Txn(-300_00, 6, 15).Type(TransactionTypes.Transfer).TransferAccount(HomeLoan).Build(),
         ];
 
         var result = Calculate(transactions, 1_000_00, since: Local(2024, 6, 14, 0));

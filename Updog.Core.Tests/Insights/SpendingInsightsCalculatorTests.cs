@@ -41,7 +41,7 @@ public sealed class SpendingInsightsCalculatorTests
     private const string Saver = "saver";
     private const string OtherSaver = "other-saver";
 
-    private static AccountResource Account(string id, string type, string ownership = "INDIVIDUAL") => new()
+    private static AccountResource Account(string id, string type, string ownership = AccountOwnershipTypes.Individual) => new()
     {
         Id = id,
         Type = "accounts",
@@ -51,9 +51,9 @@ public sealed class SpendingInsightsCalculatorTests
     private static List<AccountResource> Accounts(bool withHomeLoan = true) =>
     [
         Account(Main, AccountTypes.Transactional),
-        Account(Saver, AccountTypes.Saver, "JOINT"),
-        Account(OtherSaver, AccountTypes.Saver, "JOINT"),
-        .. withHomeLoan ? [Account(HomeLoan, AccountTypes.HomeLoan, "JOINT")] : Array.Empty<AccountResource>(),
+        Account(Saver, AccountTypes.Saver, AccountOwnershipTypes.Joint),
+        Account(OtherSaver, AccountTypes.Saver, AccountOwnershipTypes.Joint),
+        .. withHomeLoan ? [Account(HomeLoan, AccountTypes.HomeLoan, AccountOwnershipTypes.Joint)] : Array.Empty<AccountResource>(),
     ];
 
     private static SpendingInsights Calculate(
@@ -217,11 +217,11 @@ public sealed class SpendingInsightsCalculatorTests
         var insights = Calculate(
         [
             Spend(1_000).Build(),
-            Spend(2_000).Type("Transfer").Build(),
-            Spend(3_000).Type("Interest").Build(),
+            Spend(2_000).Type(TransactionTypes.Transfer).Build(),
+            Spend(3_000).Type(TransactionTypes.Interest).Build(),
             Spend(4_000).Account(HomeLoan).Build(),
             // Paying into the home loan from a spending account is real spend.
-            Spend(5_000).TransferAccount(HomeLoan).Type("Transfer").Build(),
+            Spend(5_000).TransferAccount(HomeLoan).Type(TransactionTypes.Transfer).Build(),
         ]);
 
         Assert.Equal(60m, insights.TotalSpent);
@@ -430,7 +430,7 @@ public sealed class SpendingInsightsCalculatorTests
         var spendable = SpendingInsightsCalculator.Spendable(
         [
             Spend(100).Tags("b", "A").Build(),
-            Spend(100).Type("Transfer").Tags("transfer-only").Build(),
+            Spend(100).Type(TransactionTypes.Transfer).Tags("transfer-only").Build(),
             Spend(100).Tags("b").Build(),
         ],
         accounts[0],
@@ -445,10 +445,10 @@ public sealed class SpendingInsightsCalculatorTests
     {
         var insights = Calculate(
         [
-            Spend(1_000).Id("toMain").Type("Transfer").TransferAccount(Main).Build(),
-            Spend(2_000).Id("cover").Type("Transfer").Build(),
-            Spend(4_000).Id("scheduledToMain").Type("Scheduled Transfer").TransferAccount(Main).Build(),
-            Spend(8_000).Id("toHomeLoan").Type("Scheduled Transfer").TransferAccount(HomeLoan).Build(),
+            Spend(1_000).Id("toMain").Type(TransactionTypes.Transfer).TransferAccount(Main).Build(),
+            Spend(2_000).Id("cover").Type(TransactionTypes.Transfer).Build(),
+            Spend(4_000).Id("scheduledToMain").Type(TransactionTypes.ScheduledTransfer).TransferAccount(Main).Build(),
+            Spend(8_000).Id("toHomeLoan").Type(TransactionTypes.ScheduledTransfer).TransferAccount(HomeLoan).Build(),
         ],
         accountId: Saver);
 
@@ -461,10 +461,10 @@ public sealed class SpendingInsightsCalculatorTests
     {
         var insights = Calculate(
         [
-            Spend(1_000).Id("toOtherSaver").Type("Transfer").TransferAccount(OtherSaver).Build(),
-            Spend(2_000).Id("interest").Type("Interest").Build(),
-            Spend(4_000).Id("roundUp").Type("Round Up").Build(),
-            Spend(8_000).Id("toMain").Type("Transfer").TransferAccount(Main).Build(),
+            Spend(1_000).Id("toOtherSaver").Type(TransactionTypes.Transfer).TransferAccount(OtherSaver).Build(),
+            Spend(2_000).Id("interest").Type(TransactionTypes.Interest).Build(),
+            Spend(4_000).Id("roundUp").Type(TransactionTypes.RoundUp).Build(),
+            Spend(8_000).Id("toMain").Type(TransactionTypes.Transfer).TransferAccount(Main).Build(),
         ],
         accountId: Saver);
 
@@ -486,7 +486,7 @@ public sealed class SpendingInsightsCalculatorTests
     public void TransactionalAccounts_ExcludesSaversAndHomeLoans()
     {
         var accounts = Accounts();
-        accounts.Add(Account("2up", AccountTypes.Transactional, "JOINT"));
+        accounts.Add(Account("2up", AccountTypes.Transactional, AccountOwnershipTypes.Joint));
 
         Assert.Equal(["main", "2up"], SpendingInsightsCalculator.TransactionalAccounts(accounts).Select(a => a.Id));
     }
@@ -495,7 +495,7 @@ public sealed class SpendingInsightsCalculatorTests
     public void DefaultSelection_IsAllTransactional_WhenThereAreSeveralTransactionalAccounts()
     {
         var accounts = Accounts();
-        accounts.Add(Account("2up", AccountTypes.Transactional, "JOINT"));
+        accounts.Add(Account("2up", AccountTypes.Transactional, AccountOwnershipTypes.Joint));
 
         var selection = SpendingInsightsCalculator.DefaultSelection(SpendingInsightsCalculator.SelectableAccounts(accounts));
 
@@ -516,7 +516,7 @@ public sealed class SpendingInsightsCalculatorTests
         var selectable = SpendingInsightsCalculator.SelectableAccounts(
         [
             Account("saver", AccountTypes.Saver),
-            Account("2up", AccountTypes.Transactional, "JOINT"),
+            Account("2up", AccountTypes.Transactional, AccountOwnershipTypes.Joint),
             Account("mine", AccountTypes.Transactional),
         ]);
 

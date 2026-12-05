@@ -5,26 +5,21 @@ namespace Updog.Core.Insights;
 /// <summary>Pure drawdown/repayment/interest totals and balance series behind the Home Loan page.</summary>
 public static class HomeLoanInsightsCalculator
 {
-    private const string InterestType = "Interest";
-    private const string DrawdownType = "Drawdown";
-    private const string LendersMortgageInsuranceType = "Lenders Mortgage Insurance";
-    private const string RedrawType = "Redraw";
-
     /// <summary><paramref name="transactions"/> are the home loan account's transactions, oldest first.
     /// Redraws take back money already repaid, so they reduce repayments rather than count as drawdown.</summary>
     public static HomeLoanInsights Calculate(IReadOnlyList<TransactionResource> transactions)
     {
         var totalDrawdown = -transactions
             .Where(t => t.Attributes.Amount.ValueInBaseUnits < 0
-                && t.Attributes.TransactionType is not (InterestType or RedrawType))
+                && t.Attributes.TransactionType is not (TransactionTypes.Interest or TransactionTypes.Redraw))
             .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
 
         var totalRepayments = transactions
-            .Where(t => t.Attributes.Amount.ValueInBaseUnits > 0 || t.Attributes.TransactionType == RedrawType)
+            .Where(t => t.Attributes.Amount.ValueInBaseUnits > 0 || t.Attributes.TransactionType == TransactionTypes.Redraw)
             .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
 
         var totalInterest = -transactions
-            .Where(t => t.Attributes.TransactionType == InterestType)
+            .Where(t => t.Attributes.TransactionType == TransactionTypes.Interest)
             .Sum(t => t.Attributes.Amount.ValueInBaseUnits) / 100m;
 
         return new HomeLoanInsights(
@@ -45,7 +40,7 @@ public static class HomeLoanInsightsCalculator
             owedCents -= t.Attributes.Amount.ValueInBaseUnits;
             var date = t.Attributes.SettledAt ?? t.Attributes.CreatedAt;
 
-            var isDrawdown = t.Attributes.TransactionType is DrawdownType or LendersMortgageInsuranceType;
+            var isDrawdown = t.Attributes.TransactionType is TransactionTypes.Drawdown or TransactionTypes.LendersMortgageInsurance;
             if (inOpening && isDrawdown && points.Count > 0)
             {
                 points[0] = new HomeLoanPoint(points[0].Date, owedCents / 100m);
@@ -61,7 +56,7 @@ public static class HomeLoanInsightsCalculator
 
     private static List<HomeLoanPoint> InterestSeries(IReadOnlyList<TransactionResource> transactions) =>
         transactions
-            .Where(t => t.Attributes.TransactionType == InterestType)
+            .Where(t => t.Attributes.TransactionType == TransactionTypes.Interest)
             .Select(t => new HomeLoanPoint(
                 t.Attributes.SettledAt ?? t.Attributes.CreatedAt,
                 -t.Attributes.Amount.ValueInBaseUnits / 100m))

@@ -26,7 +26,7 @@ public sealed partial class MainLayout : IDisposable
         set
         {
             _isDarkMode = value;
-            LocalStorageService.SetItemAsync("updog:cfg:dark-mode", value).CatchAndLog();
+            LocalStorageService.SetItemAsync(StorageKeys.DarkMode, value).CatchAndLog();
         }
     }
 
@@ -46,7 +46,7 @@ public sealed partial class MainLayout : IDisposable
             return;
         }
 
-        var (hasThemePreference, themePreference) = await LocalStorageService.TryGetItemAsync<bool?>("updog:cfg:dark-mode");
+        var (hasThemePreference, themePreference) = await LocalStorageService.TryGetItemAsync<bool?>(StorageKeys.DarkMode);
         if (hasThemePreference)
         {
             IsDarkMode = themePreference ?? await _mudThemeProvider.GetSystemDarkModeAsync();

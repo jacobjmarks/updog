@@ -58,7 +58,7 @@ public sealed class SalaryInsightsCalculatorTests
     {
         var periods = Calculate(
         [
-            Tx(1, 50_000).Type("Deposit").Build(),
+            Tx(1, 50_000).Type(TransactionTypes.Deposit).Build(),
             Tx(2, -10_000).Type(TransactionTypes.Salary).Build(),
         ]);
 
@@ -117,7 +117,7 @@ public sealed class SalaryInsightsCalculatorTests
         var periods = Calculate(
         [
             Salary(28, 300_000),
-            Tx(29, 50_000).Type("Deposit").Build(),
+            Tx(29, 50_000).Type(TransactionTypes.Deposit).Build(),
             Tx(30, -100_000).Category("restaurants").ParentCategory("good-life").Build(),
         ], categories);
 
@@ -157,7 +157,7 @@ public sealed class SalaryInsightsCalculatorTests
         var periods = Calculate(
         [
             Salary(28, 300_000),
-            Tx(29, 50_000).Type("Deposit").Build(),
+            Tx(29, 50_000).Type(TransactionTypes.Deposit).Build(),
             Tx(30, -100_000).Build(),
         ], includeOtherIncome: false);
 
@@ -181,11 +181,11 @@ public sealed class SalaryInsightsCalculatorTests
         var periods = Calculate(
         [
             Salary(28, 300_000),
-            Tx(29, -10_000).Type("Transfer").Account(Spending).TransferAccount("savings").Build(),
-            Tx(29, 20_000).Type("Transfer").Account(Spending).TransferAccount("savings").Build(),
-            Tx(29, -30_000).Type("Interest").Account(Spending).Build(),
+            Tx(29, -10_000).Type(TransactionTypes.Transfer).Account(Spending).TransferAccount("savings").Build(),
+            Tx(29, 20_000).Type(TransactionTypes.Transfer).Account(Spending).TransferAccount("savings").Build(),
+            Tx(29, -30_000).Type(TransactionTypes.Interest).Account(Spending).Build(),
             Tx(29, -40_000).Type("Card Purchase").Account(HomeLoan).Build(),
-            Tx(30, -5_000).Type("Transfer").Account(Spending).TransferAccount(HomeLoan).Build(),
+            Tx(30, -5_000).Type(TransactionTypes.Transfer).Account(Spending).TransferAccount(HomeLoan).Build(),
             Tx(30, -700).Type("Card Purchase").Account(Spending).Build(),
         ]);
 
@@ -318,7 +318,7 @@ public sealed class SalaryInsightsCalculatorTests
         var periods = Calculate(
         [
             Salary(28, 1),
-            Tx(29, 1).Type("Deposit").Build(),
+            Tx(29, 1).Type(TransactionTypes.Deposit).Build(),
             Tx(30, -1).Build(),
         ]);
 

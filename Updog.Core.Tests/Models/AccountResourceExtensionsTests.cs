@@ -28,7 +28,7 @@ public sealed class AccountResourceExtensionsTests
     [Fact]
     public void FindHomeLoanAccountId_NoHomeLoan_ReturnsNull()
     {
-        AccountResource[] accounts = [Account("a", "TRANSACTIONAL"), Account("b", "SAVER")];
+        AccountResource[] accounts = [Account("a", AccountTypes.Transactional), Account("b", AccountTypes.Saver)];
 
         Assert.Null(accounts.FindHomeLoanAccountId());
     }
@@ -36,7 +36,7 @@ public sealed class AccountResourceExtensionsTests
     [Fact]
     public void FindHomeLoanAccountId_OneHomeLoan_ReturnsItsId()
     {
-        AccountResource[] accounts = [Account("a", "TRANSACTIONAL"), Account("loan", AccountTypes.HomeLoan)];
+        AccountResource[] accounts = [Account("a", AccountTypes.Transactional), Account("loan", AccountTypes.HomeLoan)];
 
         Assert.Equal("loan", accounts.FindHomeLoanAccountId());
     }

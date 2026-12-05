@@ -36,50 +36,50 @@
                                 @switch (context.Attributes.TransactionType)
                                 {
                                     case null:
-                                    case "Purchase":
-                                    case "EFTPOS Purchase":
-                                    case "International Purchase":
-                                    case "Direct Debit":
-                                    case "ATM Operator Fee":
+                                    case TransactionTypes.Purchase:
+                                    case TransactionTypes.EftposPurchase:
+                                    case TransactionTypes.InternationalPurchase:
+                                    case TransactionTypes.DirectDebit:
+                                    case TransactionTypes.AtmOperatorFee:
                                         <MudIcon Icon="@Icons.Material.Filled.Payment" />
                                         break;
-                                    case "Round Up":
+                                    case TransactionTypes.RoundUp:
                                         <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" />
                                         break;
-                                    case "Transfer":
-                                    case "Payment":
-                                    case "Scheduled Transfer":
-                                    case "Deposit":
-                                    case "Pay Anyone":
-                                    case "Osko Payment Received":
-                                    case "Direct Credit":
-                                    case "EFTPOS Withdrawal":
-                                    case "EFTPOS Deposit":
-                                    case "Bonus Payment":
+                                    case TransactionTypes.Transfer:
+                                    case TransactionTypes.Payment:
+                                    case TransactionTypes.ScheduledTransfer:
+                                    case TransactionTypes.Deposit:
+                                    case TransactionTypes.PayAnyone:
+                                    case TransactionTypes.OskoPaymentReceived:
+                                    case TransactionTypes.DirectCredit:
+                                    case TransactionTypes.EftposWithdrawal:
+                                    case TransactionTypes.EftposDeposit:
+                                    case TransactionTypes.BonusPayment:
                                         <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
                                         break;
-                                    case "International ATM Cash Out":
-                                    case "ATM Cash Out":
-                                    case "Bank@Post Deposit":
+                                    case TransactionTypes.InternationalAtmCashOut:
+                                    case TransactionTypes.AtmCashOut:
+                                    case TransactionTypes.BankAtPostDeposit:
                                         <MudIcon Icon="@Icons.Material.Filled.Money" />
                                         break;
-                                    case "BPAY Payment":
+                                    case TransactionTypes.BpayPayment:
                                         <MudText Inline="true" Typo="Typo.caption">BPAY</MudText>
                                         break;
                                     case TransactionTypes.Salary:
                                         <MudIcon Icon="@Icons.Material.Filled.Mail" />
                                         break;
-                                    case "Interest":
-                                    case "Dividend":
+                                    case TransactionTypes.Interest:
+                                    case TransactionTypes.Dividend:
                                         <MudIcon Icon="@Icons.Material.Filled.Percent" />
                                         break;
-                                    case "Refund":
+                                    case TransactionTypes.Refund:
                                         <MudIcon Icon="@Icons.Material.Filled.Undo" />
                                         break;
-                                    case "Drawdown":
+                                    case TransactionTypes.Drawdown:
                                         <MudIcon Icon="@Icons.Material.Filled.ArrowDownward" />
                                         break;
-                                    case "Lenders Mortgage Insurance":
+                                    case TransactionTypes.LendersMortgageInsurance:
                                         <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" />
                                         break;
                                 }

@@ -20,16 +20,16 @@ public partial class Accounts
         {
             foreach (var account in await AppState.DataSource.GetAccountsAsync(ct))
             {
-                if (account.Attributes.AccountType == "TRANSACTIONAL")
+                if (account.Attributes.AccountType == AccountTypes.Transactional)
                 {
-                    if (account.Attributes.OwnershipType == "JOINT")
+                    if (account.Attributes.OwnershipType == AccountOwnershipTypes.Joint)
                         _2UpSpendingAccount = account;
                     else
                         _spendingAccount = account;
                 }
-                else if (account.Attributes.AccountType == "SAVER")
+                else if (account.Attributes.AccountType == AccountTypes.Saver)
                 {
-                    if (account.Attributes.OwnershipType == "JOINT")
+                    if (account.Attributes.OwnershipType == AccountOwnershipTypes.Joint)
                         _2UpSavers.Add(account);
                     else
                         _savers.Add(account);
