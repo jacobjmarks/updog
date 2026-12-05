@@ -51,3 +51,6 @@ __mismatch__
 appsettings.Local.json
 *.gitignore*
 !**/Pages/Debug/
+
+# Personal data exported by scripts/fetch-up-data.mjs
+up-data/
