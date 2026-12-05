@@ -57,6 +57,8 @@ Derived from code. Official docs: https://developer.up.com.au. `[unverified]` = 
 - Callers: `InsightsSpending`, `InsightsSalary`, `InsightsTotalBalance`, `Debug/Transactions` (filter). `HomeLoanInsightsCalculator` works on the loan's own transactions and does not use it.
 
 ## Real-world behaviour (verified against a full export)
+**Single-user sample.** Everything in this section was observed in one person's export (one user, one partner via 2Up, one home loan, one set of habits and settings). It is evidence of how Up *can* behave, not a complete specification. Other users will have setups this data never exercised: no home loan or no 2Up, several home loans, other account types or ownership combinations, features the user never used (e.g. `cashback`, boosted round-ups, attachments, other transaction types or descriptions), different category/tag usage, or different currencies. Treat "never seen" as "unknown", not "doesn't happen", and keep code defensive: handle null/missing fields, unrecognised `transactionType` values and absent accounts. When you learn something new, or find a case that contradicts a claim here, update this doc and say whether it came from the sample or from Up's official docs.
+
 Verified on a real export from `scripts/fetch-up-data.mjs` (9 accounts: 1 individual transactional, 1 joint "2Up" transactional, 6 joint savers, 1 home loan; ~12k transactions). `[unverified]` marks anything not confirmed by that data. To re-check a claim, run the fetch script (`up-data/` is git-ignored) and query the JSON with a throwaway Node script. Never commit exports or personal figures.
 
 ### Signs, ordering, time
