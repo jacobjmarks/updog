@@ -193,7 +193,7 @@ public sealed class TotalBalanceInsightsCalculatorTests
     }
 
     [Fact]
-    public void Calculate_InternalTransactions_AreExcluded()
+    public void Calculate_InternalTransactions_AreExcludedFromInOutButStillMoveTheBalance()
     {
         TransactionResource[] transactions =
         [
@@ -206,7 +206,21 @@ public sealed class TotalBalanceInsightsCalculatorTests
         var result = Calculate(transactions, 1_000_00, since: Local(2024, 6, 14, 0));
 
         Assert.Equal(new InOutSummary(100m, 0m, 100m, 1, 0), result.InOut);
-        Assert.Equal([900m, 1_000m], result.Balance.Select(p => p.Balance));
+        // Home loan movements are not part of the total; the other three are (100 - 40 + 5).
+        Assert.Equal([935m, 1_000m], result.Balance.Select(p => p.Balance));
+    }
+
+    [Fact]
+    public void ComputeBalanceSeries_BucketsDaysInLocalTime()
+    {
+        var createdAt = new DateTimeOffset(2024, 6, 15, 23, 30, 0, TimeSpan.FromHours(14));
+        var localDay = DateOnly.FromDateTime(createdAt.LocalDateTime);
+
+        var series = TotalBalanceInsightsCalculator.ComputeBalanceSeries(
+            [new TransactionBuilder().Cents(200_00).CreatedAt(createdAt).Build()],
+            1_000_00, localDay.AddDays(-1), localDay.AddDays(1));
+
+        Assert.Equal([800m, 1_000m, 1_000m], series.Select(p => p.Balance));
     }
 
     [Fact]

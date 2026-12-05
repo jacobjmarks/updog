@@ -15,7 +15,9 @@ public static class TotalBalanceInsightsCalculator
     /// Computes the In/Out totals and balance series for the window [since, until] (days in local time).
     /// <paramref name="transactions"/> must run through to <paramref name="now"/>, not just <paramref name="until"/>:
     /// the balance is reconstructed by walking backwards from <paramref name="currentTotalCents"/>, so every
-    /// transaction between the window and today is needed. In/Out totals only reflect the window itself.
+    /// transaction between the window and today is needed. In/Out totals only reflect the window itself and skip
+    /// internal transactions; the balance series walks back every transaction outside the home loan account,
+    /// internal or not, because each one really moved money in the total.
     /// A null <paramref name="since"/> starts at the earliest non-internal transaction's day (or today);
     /// a null <paramref name="until"/> ends today.
     /// </summary>
@@ -28,7 +30,9 @@ public static class TotalBalanceInsightsCalculator
         DateTimeOffset now,
         CancellationToken ct = default)
     {
-        var relevantTransactions = transactions.Where(t => !t.IsInternal(homeLoanAccountId)).ToList();
+        var allTransactions = transactions.ToList();
+        var relevantTransactions = allTransactions.Where(t => !t.IsInternal(homeLoanAccountId)).ToList();
+        var balanceTransactions = allTransactions.Where(t => !IsHomeLoanAccount(t, homeLoanAccountId));
 
         var today = DateOnly.FromDateTime(now.LocalDateTime);
         var startDay = since.HasValue
@@ -38,7 +42,7 @@ public static class TotalBalanceInsightsCalculator
         bool InWindow(DateOnly day) => day >= startDay && day <= windowEndDay;
 
         var inOut = ComputeInOut(relevantTransactions.Where(t => InWindow(TransactionDay(t))));
-        var series = ComputeBalanceSeries(relevantTransactions, currentTotalCents, startDay, today, ct);
+        var series = ComputeBalanceSeries(balanceTransactions, currentTotalCents, startDay, today, ct);
 
         return new TotalBalanceInsights(inOut, [.. series.Where(p => InWindow(p.Day))]);
     }
@@ -78,7 +82,7 @@ public static class TotalBalanceInsightsCalculator
             return [];
 
         var centsByDay = scopedTransactions
-            .GroupBy(t => DateOnly.FromDateTime(t.Attributes.CreatedAt.DateTime))
+            .GroupBy(TransactionDay)
             .ToDictionary(g => g.Key, g => g.Sum(t => (long)t.Attributes.Amount.ValueInBaseUnits));
 
         var descending = new List<BalancePoint>();
@@ -99,6 +103,9 @@ public static class TotalBalanceInsightsCalculator
 
     private static DateOnly EarliestDay(IReadOnlyList<TransactionResource> transactions, DateOnly fallback) =>
         transactions.Count == 0 ? fallback : transactions.Min(TransactionDay);
+
+    private static bool IsHomeLoanAccount(TransactionResource t, string? homeLoanAccountId) =>
+        homeLoanAccountId is not null && t.Relationships?.Account?.Data?.Id == homeLoanAccountId;
 
     private static DateOnly TransactionDay(TransactionResource t) =>
         DateOnly.FromDateTime(t.Attributes.CreatedAt.LocalDateTime);
