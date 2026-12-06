@@ -1,0 +1,26 @@
+@namespace Updog.WebApp.Components
+@using Updog.Core.Models
+
+@* The only place avatars are drawn, so dropping them from rows means removing the two <TransactionAvatar> usages. *@
+@{
+    var icon = TransactionIcons.For(Transaction);
+}
+<span class="@(Small ? "txn-avatar txn-avatar-sm" : "txn-avatar")" style="@(Tint is null ? null : $"--txn-tint:{Tint}")" aria-hidden="true">
+    @if (icon is not null)
+    {
+        <MudIcon Icon="@icon" Size="Size.Small" />
+    }
+    else
+    {
+        @Transaction.Initial()
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public TransactionResource Transaction { get; set; } = null!;
+
+    /// <summary>The spending bucket colour, or null when uncategorised.</summary>
+    [Parameter] public string? Tint { get; set; }
+
+    [Parameter] public bool Small { get; set; }
+}

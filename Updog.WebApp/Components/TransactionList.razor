@@ -1,0 +1,51 @@
+@namespace Updog.WebApp.Components
+@using Updog.Core.Models
+
+@if (_sections.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="mud-text-disabled">@EmptyText</MudText>
+}
+else
+{
+    <div class="@ListClass">
+        @if (Options.Style == TransactionViewStyle.Compact)
+        {
+            <div class="txn-head" aria-hidden="true">
+                <span>@(Options.GroupByDay ? "Time" : "When")</span>
+                <span>Description</span>
+                <span class="txn-head-cat">Category</span>
+                @if (ShowAccount)
+                {
+                    <span class="txn-head-acct">Account</span>
+                }
+                <span class="txn-head-amt">Amount</span>
+            </div>
+        }
+
+        @foreach (var section in _sections)
+        {
+            <section class="@(section.Date is null ? "txn-day txn-day-headless" : "txn-day")">
+                @if (section.Date is { } date)
+                {
+                    <header class="txn-day-head">
+                        <h3>@DayLabel(date)</h3>
+                        <span title="Net total for the day">@FormatTotal(section.TotalCents)</span>
+                    </header>
+                }
+
+                @foreach (var transaction in section.Items)
+                {
+                    <TransactionItem @key="transaction.Id" Transaction="transaction" Style="Options.Style" Lookups="Lookups"
+                                     ShowDate="@(section.Date is null)" ShowAccount="ShowAccount" />
+                }
+            </section>
+        }
+
+        @if (_hidden > 0)
+        {
+            <MudButton Variant="Variant.Text" FullWidth="true" Class="mt-2" OnClick="ShowMore">
+                Show @Math.Min(PageSize ?? _hidden, _hidden) more · @_hidden remaining
+            </MudButton>
+        }
+    </div>
+}

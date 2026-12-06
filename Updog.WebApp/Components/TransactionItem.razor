@@ -1,0 +1,123 @@
+@namespace Updog.WebApp.Components
+@using Updog.Core.Models
+
+@{
+    var a = Transaction.Attributes;
+    var tint = Lookups.CategoryColor(Transaction);
+    var pending = Transaction.IsPending();
+    var tags = Transaction.Relationships?.Tags?.Data ?? [];
+    var accountText = AccountText();
+    var (classification, categorized) = Classification();
+    var when = a.CreatedAt.LocalDateTime.ToString(ShowDate ? "d MMM, h:mm tt" : "h:mm tt");
+    var hasMessage = !string.IsNullOrWhiteSpace(a.Message);
+    var hasNote = !string.IsNullOrWhiteSpace(a.Note?.Text);
+    var categoryClass = categorized ? "txn-category" : "txn-muted";
+    var itemClass = $"txn-item {(Compact ? "txn-compact" : "txn-comfortable")}{(pending ? " is-pending" : "")}";
+
+    RenderFragment tagList = @<text>
+        @foreach (var tag in tags)
+        {
+            <span class="txn-tag">#@tag.Id</span>
+        }
+    </text>;
+
+    // What the sender or the user wrote about it. Both views show these on the row; they are why people click through.
+    RenderFragment words = @<text>
+        @if (hasMessage)
+        {
+            <span class="txn-quote">@a.Message</span>
+        }
+        @if (hasNote)
+        {
+            <span class="txn-note"><b>Note</b> @a.Note!.Text</span>
+        }
+    </text>;
+}
+
+<article class="@itemClass" style="@(tint is null ? null : $"--txn-rail:{tint}")">
+    <button type="button" class="txn-row" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">
+        @if (Compact)
+        {
+            <span class="txn-time">@when</span>
+            <span class="txn-main">
+                <span class="txn-title">
+                    <TransactionAvatar Transaction="Transaction" Tint="@tint" Small="true" />
+                    <span class="txn-name">@a.Description</span>
+                    @if (pending)
+                    {
+                        <span class="txn-badge txn-pending">Pending</span>
+                    }
+                    @tagList
+                </span>
+                @if (hasMessage || hasNote)
+                {
+                    <span class="txn-words">@words</span>
+                }
+                @* Narrower screens have no room for the time, category and account columns. *@
+                <span class="txn-sub">
+                    <span class="txn-sub-narrow">@when</span>
+                    <span class="txn-sub-narrow @categoryClass">@classification</span>
+                    @if (accountText is not null)
+                    {
+                        <span class="@(ShowAccount ? "txn-sub-account" : "txn-sub-always")">@accountText</span>
+                    }
+                </span>
+            </span>
+            <span class="txn-cat @categoryClass">@classification</span>
+            @if (ShowAccount)
+            {
+                <span class="txn-acct">@accountText</span>
+            }
+            <span class="txn-end">
+                <span class="txn-amt @(a.Amount.ValueInBaseUnits > 0 ? "txn-credit" : null)">@Transaction.AmountText()</span>
+                @if (a.ForeignAmount is { } foreign)
+                {
+                    <span class="txn-flag">@foreign.CurrencyCode @foreign.Value.TrimStart('-')</span>
+                }
+            </span>
+        }
+        else
+        {
+            <TransactionAvatar Transaction="Transaction" Tint="@tint" />
+            <span class="txn-main">
+                <span class="txn-name">@a.Description</span>
+                <span class="txn-meta">
+                    <span>@when</span>
+                    <span class="@categoryClass">@classification</span>
+                    @if (accountText is not null)
+                    {
+                        <span>@accountText</span>
+                    }
+                    @tagList
+                </span>
+                @words
+            </span>
+            <span class="txn-end">
+                <span class="txn-amt @(a.Amount.ValueInBaseUnits > 0 ? "txn-credit" : null)">@Transaction.AmountText()</span>
+                @if (pending)
+                {
+                    <span class="txn-flag txn-pending">Pending</span>
+                }
+                @if (a.ForeignAmount is { } foreign)
+                {
+                    <span class="txn-flag">@foreign.CurrencyCode @foreign.Value.TrimStart('-')</span>
+                }
+                @if (a.RoundUp is { } roundUp)
+                {
+                    <span class="txn-flag">+@roundUp.Amount.ToDisplayString().TrimStart('-') round-up</span>
+                }
+            </span>
+        }
+    </button>
+
+    @if (_expanded && DetailRows() is { Count: > 0 } details)
+    {
+        <dl class="txn-detail">
+            @foreach (var (label, value) in details)
+            {
+                <dt>@label</dt>
+                <dd>@value</dd>
+            }
+        </dl>
+    }
+</article>
