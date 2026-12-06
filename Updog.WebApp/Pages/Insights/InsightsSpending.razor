@@ -133,35 +133,13 @@
 
                 <MudPaper Class="pa-4">
                     <MudStack>
-                        <MudText Typo="Typo.h6">Transactions</MudText>
-                        @if (_filteredTransactions.Count == 0)
-                        {
-                            <MudText Typo="Typo.body2" Class="mud-text-disabled">No transactions match the selected filters.
-                            </MudText>
-                        }
-                        else
-                        {
-                            <MudSimpleTable Dense="true" Hover="true" Elevation="0">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Description</th>
-                                        <th style="text-align:right">Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var txn in _filteredTransactions)
-                                    {
-                                        <tr>
-                                            <td style="white-space:nowrap">@txn.Attributes.CreatedAt.ToString("yyyy-MM-dd")</td>
-                                            <td>@txn.Attributes.Description</td>
-                                            <td style="text-align:right; white-space:nowrap">@txn.Attributes.Amount.ToDisplayString()
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </MudSimpleTable>
-                        }
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                            <MudText Typo="Typo.h6">Transactions</MudText>
+                            <TransactionViewToggle @bind-Options="_viewOptions" />
+                        </MudStack>
+                        <TransactionList Transactions="_filteredTransactions" Options="_viewOptions" Lookups="_lookups"
+                                         ShowAccount="@(_accountId == SpendingInsightsCalculator.AllTransactionalValue)"
+                                         PageSize="100" EmptyText="No transactions match the selected filters." />
                     </MudStack>
                 </MudPaper>
             }

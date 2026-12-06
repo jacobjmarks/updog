@@ -56,6 +56,8 @@ public partial class InsightsSpending
         SeriesSpacingRatio = 0.16,
     };
     private List<TransactionResource> _filteredTransactions = [];
+    private TransactionViewOptions _viewOptions = new();
+    private TransactionLookups _lookups = TransactionLookups.Empty;
     private bool _hasSpendChartData;
     private decimal _totalSpent;
     private decimal _monthlyAverage;
@@ -65,6 +67,7 @@ public partial class InsightsSpending
         _includeCurrentMonth = SpendingInsightsCalculator.IncludeCurrentMonthByDefault(DateTimeOffset.Now);
         await LoadCategoriesAsync(ct);
         await LoadAccountsAsync(ct);
+        _lookups = new TransactionLookups(_categoriesById, _allAccounts);
         await LoadAsync(ct);
     }
 
