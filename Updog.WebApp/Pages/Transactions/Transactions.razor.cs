@@ -13,6 +13,8 @@ public partial class Transactions
     public string? NextPageLink { get; set; }
 
     private List<TransactionResource> _transactions = [];
+    private TransactionViewOptions _viewOptions = new();
+    private TransactionLookups _lookups = TransactionLookups.Empty;
     private IEnumerable<AccountResource> _accounts = [];
     private bool _loading = true;
     private string? _filterByAccountId = null;
@@ -55,6 +57,8 @@ public partial class Transactions
     private async Task GetAccountsAsync(CancellationToken ct = default)
     {
         _accounts = await AppState.DataSource.GetAccountsAsync(ct);
+        var categories = await AppState.DataSource.GetCategoriesAsync(ct);
+        _lookups = new TransactionLookups(categories.ToDictionary(c => c.Id), _accounts);
         StateHasChanged();
     }
 

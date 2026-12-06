@@ -21,106 +21,18 @@
                     }
                 </MudSelect>
             </MudStack>
-            <MudTable Elevation="0" Items="_transactions" Loading="@_loading" Dense="true" Breakpoint="Breakpoint.None"
-                      Virtualize="true">
-                <ColGroup>
-                    <col style="width:100%" />
-                </ColGroup>
-                <HeaderContent>
-
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd>
-                        <MudStack Row="true" AlignItems="AlignItems.Center">
-                            <MudAvatar Square="true" Style="background-color:inherit">
-                                @switch (context.Attributes.TransactionType)
-                                {
-                                    case null:
-                                    case TransactionTypes.Purchase:
-                                    case TransactionTypes.EftposPurchase:
-                                    case TransactionTypes.InternationalPurchase:
-                                    case TransactionTypes.DirectDebit:
-                                    case TransactionTypes.AtmOperatorFee:
-                                        <MudIcon Icon="@Icons.Material.Filled.Payment" />
-                                        break;
-                                    case TransactionTypes.RoundUp:
-                                        <MudIcon Icon="@Icons.Material.Filled.ArrowUpward" />
-                                        break;
-                                    case TransactionTypes.Transfer:
-                                    case TransactionTypes.Payment:
-                                    case TransactionTypes.ScheduledTransfer:
-                                    case TransactionTypes.Deposit:
-                                    case TransactionTypes.PayAnyone:
-                                    case TransactionTypes.OskoPaymentReceived:
-                                    case TransactionTypes.DirectCredit:
-                                    case TransactionTypes.EftposWithdrawal:
-                                    case TransactionTypes.EftposDeposit:
-                                    case TransactionTypes.BonusPayment:
-                                        <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
-                                        break;
-                                    case TransactionTypes.InternationalAtmCashOut:
-                                    case TransactionTypes.AtmCashOut:
-                                    case TransactionTypes.BankAtPostDeposit:
-                                        <MudIcon Icon="@Icons.Material.Filled.Money" />
-                                        break;
-                                    case TransactionTypes.BpayPayment:
-                                        <MudText Inline="true" Typo="Typo.caption">BPAY</MudText>
-                                        break;
-                                    case TransactionTypes.Salary:
-                                        <MudIcon Icon="@Icons.Material.Filled.Mail" />
-                                        break;
-                                    case TransactionTypes.Interest:
-                                    case TransactionTypes.Dividend:
-                                        <MudIcon Icon="@Icons.Material.Filled.Percent" />
-                                        break;
-                                    case TransactionTypes.Refund:
-                                        <MudIcon Icon="@Icons.Material.Filled.Undo" />
-                                        break;
-                                    case TransactionTypes.Drawdown:
-                                        <MudIcon Icon="@Icons.Material.Filled.ArrowDownward" />
-                                        break;
-                                    case TransactionTypes.LendersMortgageInsurance:
-                                        <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" />
-                                        break;
-                                }
-                            </MudAvatar>
-                            <MudStack Spacing="0">
-                                <MudText>
-                                    @context.Attributes.Description
-                                </MudText>
-                                <MudText Typo="Typo.caption" Class="mud-text-disabled">
-                                    @context.Attributes.CreatedAt.ToString("g")
-                                    @if (!string.IsNullOrEmpty(context.Attributes.Message))
-                                    {
-                                        <span> - @context.Attributes.Message</span>
-                                    }
-                                </MudText>
-                            </MudStack>
-                        </MudStack>
-                    </MudTd>
-                    <MudTd Style="text-align:right">
-                    </MudTd>
-                    <MudTd Style="text-align:right">
-                        <MudStack Spacing="0">
-                            <MudText
-                                Color="@(context.Attributes.Amount.ValueInBaseUnits > 0 ? Color.Success : Color.Inherit)">
-                                @context.Attributes.Amount.ToDisplayString()
-                            </MudText>
-
-                            @if (context.Attributes.Status == TransactionStatuses.Held)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-disabled">PENDING</MudText>
-                            }
-                        </MudStack>
-                    </MudTd>
-                </RowTemplate>
-                <NoRecordsContent>
-                    <MudText>No transactions found</MudText>
-                </NoRecordsContent>
-                <LoadingContent>
-                    <MudText>Loading...</MudText>
-                </LoadingContent>
-            </MudTable>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="px-4 pb-2">
+                <TransactionViewToggle @bind-Options="_viewOptions" />
+            </MudStack>
+            @if (_loading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+            <div class="px-2">
+                <TransactionList Transactions="_transactions" Options="_viewOptions" Lookups="_lookups"
+                                 ShowAccount="@string.IsNullOrEmpty(FilterByAccountId)"
+                                 EmptyText="@(_loading ? "Loading..." : "No transactions found")" />
+            </div>
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="pa-4">
                 @if (NextPageLink != null)
                 {
