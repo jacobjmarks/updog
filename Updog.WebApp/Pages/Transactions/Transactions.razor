@@ -1,4 +1,4 @@
-﻿@namespace Updog.WebApp.Pages
+@namespace Updog.WebApp.Pages
 @using Updog.Core.Models
 @inherits Updog.WebApp.Components.AuthenticatedPageBase
 
@@ -7,49 +7,36 @@
 <EnsureAuthenticated>
     <PageTitle>Transactions | updog</PageTitle>
 
-    <h1 Class="mb-4">Transactions</h1>
+    <PageHeader Title="Transactions" />
 
-    <MudStack>
-        <MudPaper>
-            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="pa-4">
-                <MudSelect Variant="Variant.Outlined" Clearable="true" Label="Account" Value="@FilterByAccountId"
-                           ValueChanged="@((string? value) => OnAccountFilterChanged(value))" ShrinkLabel="true"
-                           Placeholder="Any">
-                    @foreach (var account in _accounts.OrderByDescending(a => a.Attributes.AccountType))
-                    {
-                        <MudSelectItem Value="account.Id">@account.Attributes.DisplayName</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudStack>
-            <MudStack Row="true" AlignItems="AlignItems.Center" Class="px-4 pb-2">
-                <TransactionViewToggle @bind-Options="_viewOptions" />
-            </MudStack>
-            @if (_loading)
-            {
-                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
-            }
-            <div class="px-2">
-                <TransactionList Transactions="_transactions" Options="_viewOptions" Lookups="_lookups"
-                                 ShowAccount="@string.IsNullOrEmpty(FilterByAccountId)"
-                                 EmptyText="@(_loading ? "Loading..." : "No transactions found")" />
-            </div>
-            <MudStack Row="true" AlignItems="AlignItems.Center" Class="pa-4">
-                @if (NextPageLink != null)
+    <MudStack Spacing="4">
+        <div class="page-bar">
+            <MudSelect Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Label="Account"
+                       Value="@FilterByAccountId" ValueChanged="@((string? value) => OnAccountFilterChanged(value))"
+                       ShrinkLabel="true" Placeholder="Any">
+                @foreach (var account in _accounts.OrderByDescending(a => a.Attributes.AccountType))
                 {
-                    <MudButton Disabled="@_loading" OnClick="OnLoadMoreButtonClicked" Color="Color.Primary"
-                               Variant="Variant.Filled" FullWidth="true">
-                        @if (_loading)
-                        {
-                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                            <MudText Class="ms-2">Loading</MudText>
-                        }
-                        else
-                        {
-                            <MudText>Load more</MudText>
-                        }
-                    </MudButton>
+                    <MudSelectItem Value="account.Id">@account.Attributes.DisplayName</MudSelectItem>
                 }
-            </MudStack>
-        </MudPaper>
+            </MudSelect>
+            <TransactionViewToggle @bind-Options="_viewOptions" />
+        </div>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+
+        <TransactionList Transactions="_transactions" Options="_viewOptions" Lookups="_lookups"
+                         ShowAccount="@string.IsNullOrEmpty(FilterByAccountId)"
+                         EmptyText="@(_loading ? "Loading…" : "No transactions found")" />
+
+        @if (NextPageLink != null)
+        {
+            <MudButton Disabled="@_loading" OnClick="OnLoadMoreButtonClicked" Color="Color.Primary"
+                       Variant="Variant.Outlined" FullWidth="true">
+                @(_loading ? "Loading…" : "Load more")
+            </MudButton>
+        }
     </MudStack>
 </EnsureAuthenticated>

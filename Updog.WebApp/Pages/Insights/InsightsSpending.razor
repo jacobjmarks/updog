@@ -7,9 +7,9 @@
 <EnsureAuthenticated>
     <PageTitle>Spending | updog</PageTitle>
 
-    <h1 class="mb-4">Spending</h1>
+    <PageHeader Title="Spending" />
 
-    <MudStack>
+    <MudStack Spacing="5">
         @if (_categoriesLoadFailed)
         {
             <MudAlert Severity="Severity.Warning" Dense="true">
@@ -17,67 +17,64 @@
             </MudAlert>
         }
 
-        <MudPaper Class="pa-4">
-            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="4">
-                <MudSelect T="InsightsTimeframePreset" Value="_preset" ValueChanged="OnPresetChanged" Label="Timeframe"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 220px;">
-                    @foreach (var preset in Enum.GetValues<InsightsTimeframePreset>())
-                    {
-                        <MudSelectItem Value="preset">@InsightsTimeframe.Label(preset)</MudSelectItem>
-                    }
-                </MudSelect>
+        <div class="page-bar">
+            <MudSelect T="InsightsTimeframePreset" Value="_preset" ValueChanged="OnPresetChanged" Label="Timeframe"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var preset in Enum.GetValues<InsightsTimeframePreset>())
+                {
+                    <MudSelectItem Value="preset">@InsightsTimeframe.Label(preset)</MudSelectItem>
+                }
+            </MudSelect>
 
-                <MudSelect T="string" Value="_accountId" ValueChanged="OnAccountChanged" Label="Account"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 220px;"
-                           Disabled="_loading">
-                    @if (SpendingInsightsCalculator.HasAllTransactionalOption(_selectableAccounts))
-                    {
-                        <MudSelectItem T="string" Value="@SpendingInsightsCalculator.AllTransactionalValue"><i>Both Spending accounts</i></MudSelectItem>
-                    }
-                    @foreach (var account in _selectableAccounts)
-                    {
-                        <MudSelectItem T="string" Value="@account.Id">@account.Attributes.DisplayName</MudSelectItem>
-                    }
-                </MudSelect>
+            <MudSelect T="string" Value="_accountId" ValueChanged="OnAccountChanged" Label="Account"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_loading">
+                @if (SpendingInsightsCalculator.HasAllTransactionalOption(_selectableAccounts))
+                {
+                    <MudSelectItem T="string" Value="@SpendingInsightsCalculator.AllTransactionalValue"><i>Both Spending accounts</i></MudSelectItem>
+                }
+                @foreach (var account in _selectableAccounts)
+                {
+                    <MudSelectItem T="string" Value="@account.Id">@account.Attributes.DisplayName</MudSelectItem>
+                }
+            </MudSelect>
 
-                <MudSelect T="string" Value="_categoryFilter" ValueChanged="OnCategoryFilterChanged" Label="Category"
-                           Variant="Variant.Outlined" Dense="true" Margin="Margin.Dense" Style="max-width: 220px;">
-                    @foreach (var option in _categoryOptions)
-                    {
-                        <MudSelectItem T="string" Value="@option.Value">
-                            @if (option.IsPrepended)
-                            {
-                                <i>@option.Text</i>
-                            }
-                            else
-                            {
-                                @option.Text
-                            }
-                        </MudSelectItem>
-                    }
-                </MudSelect>
+            <MudSelect T="string" Value="_categoryFilter" ValueChanged="OnCategoryFilterChanged" Label="Category"
+                       Variant="Variant.Outlined" Dense="true" Margin="Margin.Dense">
+                @foreach (var option in _categoryOptions)
+                {
+                    <MudSelectItem T="string" Value="@option.Value">
+                        @if (option.IsPrepended)
+                        {
+                            <i>@option.Text</i>
+                        }
+                        else
+                        {
+                            @option.Text
+                        }
+                    </MudSelectItem>
+                }
+            </MudSelect>
 
-                <MudSelect T="string" Value="_tagFilter" ValueChanged="OnTagFilterChanged" Label="Tag"
-                           Variant="Variant.Outlined" Dense="true" Margin="Margin.Dense" Style="max-width: 220px;">
-                    @foreach (var option in _tagOptions)
-                    {
-                        <MudSelectItem T="string" Value="@option.Value">
-                            @if (option.IsPrepended)
-                            {
-                                <i>@option.Text</i>
-                            }
-                            else
-                            {
-                                @option.Text
-                            }
-                        </MudSelectItem>
-                    }
-                </MudSelect>
+            <MudSelect T="string" Value="_tagFilter" ValueChanged="OnTagFilterChanged" Label="Tag"
+                       Variant="Variant.Outlined" Dense="true" Margin="Margin.Dense">
+                @foreach (var option in _tagOptions)
+                {
+                    <MudSelectItem T="string" Value="@option.Value">
+                        @if (option.IsPrepended)
+                        {
+                            <i>@option.Text</i>
+                        }
+                        else
+                        {
+                            @option.Text
+                        }
+                    </MudSelectItem>
+                }
+            </MudSelect>
 
-                <MudSwitch T="bool" Value="_includeCurrentMonth" ValueChanged="OnIncludeCurrentMonthChanged"
-                           Color="Color.Primary" Label="Include current month" Disabled="_loading || _until.HasValue" />
-            </MudStack>
-        </MudPaper>
+            <MudSwitch T="bool" Value="_includeCurrentMonth" ValueChanged="OnIncludeCurrentMonthChanged"
+                       Color="Color.Primary" Label="Include current month" Disabled="_loading || _until.HasValue" />
+        </div>
 
         @if (_loading)
         {
@@ -85,63 +82,38 @@
         }
         else
         {
-            <MudPaper Class="pa-4">
-                <MudGrid>
-                    <MudItem xs="6">
-                        <MudStack Spacing="0" AlignItems="AlignItems.Center">
-                            <MudText Typo="Typo.overline">Total spent</MudText>
-                            <MudText Typo="Typo.h6" Color="Color.Error">@FormatCurrency(_totalSpent)</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-text-disabled">@_filteredTransactions.Count
-                                transaction(s)</MudText>
-                            </MudStack>
-                        </MudItem>
-                        <MudItem xs="6">
-                            <MudStack Spacing="0" AlignItems="AlignItems.Center">
-                                <MudText Typo="Typo.overline">Monthly average</MudText>
-                                <MudText Typo="Typo.h6" Color="Color.Error">@FormatCurrency(_monthlyAverage)</MudText>
-                                <MudText Typo="Typo.caption" Class="mud-text-disabled">@_spendChartLabels.Length month(s)
-                                </MudText>
-                            </MudStack>
-                        </MudItem>
-                    </MudGrid>
-                </MudPaper>
+            <Panel>
+                <StatStrip>
+                    <Stat Label="Total spent" Value="@FormatCurrency(_totalSpent)"
+                          Note="@TextDisplay.Count(_filteredTransactions.Count, "transaction")" />
+                    <Stat Label="Monthly average" Value="@FormatCurrency(_monthlyAverage)"
+                          Note="@TextDisplay.Count(_spendChartLabels.Length, "month")" />
+                </StatStrip>
+            </Panel>
 
-                <MudPaper Class="pa-4">
-                    <MudStack>
-                        <MudText Typo="Typo.h6">Spending over time</MudText>
-                        @if (!_hasSpendChartData)
-                        {
-                            <MudText Typo="Typo.body2" Class="mud-text-disabled">No spending matches the selected filters.</MudText>
-                        }
-                        else
-                        {
-                            <StackedBar T="double" ChartSeries="@_spendChartSeries" ChartLabels="@_spendChartLabels"
-                                        ChartOptions="@_spendChartOptions" Width="100%" Height="420px" MatchBoundsToSize="true"
-                                        LegendPosition="Position.Bottom" />
+            <Panel Title="Spending over time">
+                @if (!_hasSpendChartData)
+                {
+                    <p class="updog-muted">No spending matches the selected filters.</p>
+                }
+                else
+                {
+                    <StackedBar T="double" ChartSeries="@_spendChartSeries" ChartLabels="@_spendChartLabels"
+                                ChartOptions="@_spendChartOptions" Width="100%" Height="420px" MatchBoundsToSize="true"
+                                LegendPosition="Position.Bottom" />
+                }
+            </Panel>
 
-                            @* <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mt-2">
-                                @foreach (var total in _categoryTotals)
-                                {
-                                    <MudText Typo="Typo.caption" Style="@($"color:{total.ColorHex}")">
-                                        @total.DisplayName: @FormatCurrency(total.Total)
-                                    </MudText>
-                                }
-                            </MudStack> *@
-                        }
-                    </MudStack>
-                </MudPaper>
-
-                <MudPaper Class="pa-4">
-                    <MudStack>
-                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                            <MudText Typo="Typo.h6">Transactions</MudText>
-                            <TransactionViewToggle @bind-Options="_viewOptions" />
-                        </MudStack>
-                        <TransactionList Transactions="_filteredTransactions" Options="_viewOptions" Lookups="_lookups"
-                                         ShowAccount="@(_accountId == SpendingInsightsCalculator.AllTransactionalValue)"
-                                         PageSize="100" EmptyText="No transactions match the selected filters." />
-                    </MudStack>
-                </MudPaper>
-            }
-        </MudStack>
-    </EnsureAuthenticated>
+            <Panel Title="Transactions" Boxed="false">
+                <Aside>
+                    <TransactionViewToggle @bind-Options="_viewOptions" />
+                </Aside>
+                <ChildContent>
+                    <TransactionList Transactions="_filteredTransactions" Options="_viewOptions" Lookups="_lookups"
+                                     ShowAccount="@(_accountId == SpendingInsightsCalculator.AllTransactionalValue)"
+                                     PageSize="100" EmptyText="No transactions match the selected filters." />
+                </ChildContent>
+            </Panel>
+        }
+    </MudStack>
+</EnsureAuthenticated>

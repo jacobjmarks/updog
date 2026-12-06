@@ -7,49 +7,62 @@
 <PageTitle>Data Management | updog</PageTitle>
 
 <EnsureAuthenticated>
-    <h1 Class="mb-4">Data Management</h1>
+    <PageHeader Title="Data Management" Subtitle="What updog has cached in this browser." />
 
     @if (_refreshing)
     {
-        <MudStack AlignItems="AlignItems.Center" Spacing="4" Class="mt-8">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
-            @if (AppState.DataLoadStatus is not null)
-            {
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@AppState.DataLoadStatus</MudText>
-            }
+        <MudStack AlignItems="AlignItems.Center" Spacing="3" Class="mt-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
+            <p class="updog-muted" role="status">@(AppState.DataLoadStatus ?? "Refreshing…")</p>
         </MudStack>
     }
     else
     {
-        <MudStack Spacing="4">
-            <MudTable Items="_resources" Hover="true" Elevation="1">
-                <HeaderContent>
-                    <MudTh>Resource</MudTh>
-                    <MudTh>Items</MudTh>
-                    <MudTh>Last Updated</MudTh>
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd DataLabel="Resource">@context.Name</MudTd>
-                    <MudTd DataLabel="Items">@context.Count.ToString("N0")</MudTd>
-                    <MudTd DataLabel="Last Updated">@(context.UpdatedAt?.ToLocalTime().ToString("f") ?? "Never")</MudTd>
-                </RowTemplate>
-            </MudTable>
+        <MudStack Spacing="5">
+            <Panel Title="Cached data" Flush="true">
+                <table class="ledger">
+                    <thead>
+                        <tr>
+                            <th scope="col">Resource</th>
+                            <th scope="col" class="ledger-num">Items</th>
+                            <th scope="col" class="ledger-num">Last updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var resource in _resources)
+                        {
+                            <tr>
+                                <td class="ledger-name">@resource.Name</td>
+                                <td class="ledger-num">@resource.Count.ToString("N0")</td>
+                                <td class="ledger-num">@(resource.UpdatedAt?.ToLocalTime().ToString("d MMM yyyy, h:mm tt") ?? "Never")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </Panel>
 
-            <MudStack Row="true" Spacing="2" Class="mt-2">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnFullRefreshClicked"
-                           StartIcon="@Icons.Material.Filled.Refresh">
-                    Full Refresh
-                </MudButton>
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnQuickUpdateClicked"
-                           StartIcon="@Icons.Material.Filled.Sync">
-                    Quick Update
-                </MudButton>
-            </MudStack>
-
-            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Quick Update fetches recent and in-flight transactions without re-downloading everything.
-                Full Refresh clears all cached data and re-fetches from scratch.
-            </MudText>
+            <Panel Title="Refresh">
+                <div class="action-row">
+                    <div class="action-text">
+                        <b>Quick update</b>
+                        <span>Fetches recent and in-flight transactions without re-downloading everything.</span>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnQuickUpdateClicked"
+                               StartIcon="@Icons.Material.Filled.Sync">
+                        Quick update
+                    </MudButton>
+                </div>
+                <div class="action-row">
+                    <div class="action-text">
+                        <b>Full refresh</b>
+                        <span>Clears all cached data and fetches it again from scratch. This can take a while.</span>
+                    </div>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnFullRefreshClicked"
+                               StartIcon="@Icons.Material.Filled.Refresh">
+                        Full refresh
+                    </MudButton>
+                </div>
+            </Panel>
         </MudStack>
     }
 </EnsureAuthenticated>

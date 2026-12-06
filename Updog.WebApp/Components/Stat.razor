@@ -1,0 +1,24 @@
+@namespace Updog.WebApp.Components
+
+<div class="@(Lead ? "stat stat-lead" : "stat")">
+    <dt class="stat-label">@Label</dt>
+    <dd class="@(Credit ? "stat-fig stat-credit" : "stat-fig")">@Value</dd>
+    @if (!string.IsNullOrWhiteSpace(Note))
+    {
+        <dd class="stat-note">@Note</dd>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+
+    /// <summary>Qualifier shown directly under the figure.</summary>
+    [Parameter] public string? Note { get; set; }
+
+    /// <summary>Money in: the only semantic colour a figure may carry.</summary>
+    [Parameter] public bool Credit { get; set; }
+
+    /// <summary>The headline figure of a strip, set larger than its siblings.</summary>
+    [Parameter] public bool Lead { get; set; }
+}

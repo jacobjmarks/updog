@@ -81,5 +81,5 @@ public sealed partial class TransactionList
     }
 
     /// <summary>Net total with an explicit sign, matching the item amounts where only money in is marked.</summary>
-    private static string FormatTotal(long cents) => (cents < 0 ? "−" : "+") + (Math.Abs(cents) / 100m).ToString("C");
+    private static string FormatTotal(long cents) => MoneyDisplay.NetText(cents / 100m);
 }

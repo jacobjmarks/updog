@@ -1,0 +1,38 @@
+@namespace Updog.WebApp.Components
+
+<section class="@Classes">
+    @if (Title is not null || Aside is not null)
+    {
+        <header class="panel-head">
+            <h2>@Title</h2>
+            @if (Aside is not null)
+            {
+                <span class="panel-aside">@Aside</span>
+            }
+        </header>
+    }
+    <div class="panel-body">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>A muted summary or control at the end of the header (for example a net total).</summary>
+    [Parameter] public RenderFragment? Aside { get; set; }
+
+    /// <summary>Draws the section as a bordered card (the comfortable day card). Otherwise it is a plain titled
+    /// region, for content that already draws its own borders such as the transaction list.</summary>
+    [Parameter] public bool Boxed { get; set; } = true;
+
+    /// <summary>Removes the body padding so rows can run edge to edge inside a boxed panel.</summary>
+    [Parameter] public bool Flush { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Classes => string.Join(' ', new[]
+    {
+        "panel",
+        Boxed ? "panel-boxed" : null,
+        Flush ? "panel-flush" : null,
+    }.Where(c => c is not null));
+}

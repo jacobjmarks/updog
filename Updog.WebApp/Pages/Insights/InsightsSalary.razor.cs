@@ -44,8 +44,8 @@ public partial class InsightsSalary
         _loadedPeriods.Count == 0 || _selectedPeriodIndex >= _loadedPeriods.Count ? null : _loadedPeriods[_selectedPeriodIndex];
     private string CurrentPeriodRangeLabel =>
         CurrentPeriod is null
-            ? "No salary periods"
-            : $"{CurrentPeriod.Start.ToLocalTime():yyyy-MM-dd} to {CurrentPeriod.EndDisplay}";
+            ? ""
+            : $"{CurrentPeriod.Start.ToLocalTime():d MMM yyyy} – {CurrentPeriod.EndDisplay}";
 
     private IReadOnlyList<TransactionResource> _transactions = [];
     private Dictionary<string, CategoryResource> _categoriesById = new(StringComparer.Ordinal);
@@ -133,7 +133,7 @@ public partial class InsightsSalary
             period.Start,
             $"Salary period {period.PeriodNumber}",
             period.Start,
-            period.PeriodNumber == 1 ? "now" : period.EndExclusive.ToLocalTime().ToString("yyyy-MM-dd"),
+            period.PeriodNumber == 1 ? "now" : period.EndExclusive.ToLocalTime().ToString("d MMM yyyy"),
             ToDollars(period.SalaryIncomeCents),
             ToDollars(period.OtherIncomeRawCents),
             ToDollars(period.OtherIncomeIncludedCents),

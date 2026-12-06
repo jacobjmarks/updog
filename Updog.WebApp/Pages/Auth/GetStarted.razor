@@ -6,22 +6,22 @@
 
 <EnsureAuthenticated RequireData="false">
     <MudContainer MaxWidth="MaxWidth.Small" Class="px-0">
-        <MudPaper Class="pa-6" Elevation="1">
-            @if (_loading)
-            {
-                <MudStack AlignItems="AlignItems.Center" Spacing="4">
-                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
-                    @if (AppState.DataLoadStatus is not null)
-                    {
-                        <MudText Typo="Typo.body2" Color="Color.Secondary">@AppState.DataLoadStatus</MudText>
-                    }
-                </MudStack>
-            }
-            else
-            {
+        @if (_loading)
+        {
+            <MudStack AlignItems="AlignItems.Center" Spacing="3" Class="mt-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
+                @if (AppState.DataLoadStatus is not null)
+                {
+                    <p class="updog-muted" role="status">@AppState.DataLoadStatus</p>
+                }
+            </MudStack>
+        }
+        else
+        {
+            <PageHeader Title="Let's get started" />
+            <Panel>
                 <MudStack Spacing="4">
-                    <h1>Let's get started</h1>
-                    <MudText Typo="Typo.body1">
+                    <MudText Typo="Typo.body2">
                         Updog needs to fetch your transactions, accounts, categories, and tags before you can get started.
                         Depending on how many transactions you have, this may take a little while.
                     </MudText>
@@ -34,7 +34,7 @@
                         </MudButton>
                     </MudStack>
                 </MudStack>
-            }
-        </MudPaper>
+            </Panel>
+        }
     </MudContainer>
 </EnsureAuthenticated>

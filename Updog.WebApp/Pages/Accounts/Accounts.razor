@@ -1,4 +1,4 @@
-﻿@namespace Updog.WebApp.Pages
+@namespace Updog.WebApp.Pages
 @using Updog.Core.Models
 @inherits Updog.WebApp.Components.AuthenticatedPageBase
 
@@ -7,67 +7,48 @@
 <EnsureAuthenticated>
     <PageTitle>Accounts | updog</PageTitle>
 
-    <h1 Class="mb-4">Accounts</h1>
+    <PageHeader Title="Accounts" />
 
-    <MudStack>
-        @if (_loading)
-        {
-            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
-        }
-        else
-        {
-            RenderAccount(_spendingAccount);
-            @if (_2UpSpendingAccount != null)
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_groups.Count == 0)
+    {
+        <p class="updog-muted">No accounts found.</p>
+    }
+    else
+    {
+        <MudStack Spacing="5">
+            @foreach (var group in _groups)
             {
-                RenderAccount(_2UpSpendingAccount);
+                var total = GroupTotal(group);
+                <Panel Title="@group.Title" Flush="true">
+                    <Aside>
+                        @if (total is not null)
+                        {
+                            <span title="Combined balance">@total</span>
+                        }
+                    </Aside>
+                    <ChildContent>
+                        @foreach (var account in group.Accounts)
+                        {
+                            <a class="acct-item @RailClass(group.Kind)" href="@($"transactions?account={account.Id}")">
+                                <span class="acct-main">
+                                    <span class="acct-name">@account.Attributes.DisplayName</span>
+                                    @if (account.IsJoint())
+                                    {
+                                        <span class="acct-sub">2Up</span>
+                                    }
+                                </span>
+                                <span class="acct-bal">@account.Attributes.Balance.ToDisplayString()</span>
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="acct-go"
+                                         aria-hidden="true" />
+                            </a>
+                        }
+                    </ChildContent>
+                </Panel>
             }
-
-            <MudDivider />
-
-            var saverSubtitle = _2UpSavers.Any() ? "PERSONAL SAVER" : null;
-
-            @foreach (var account in _savers)
-            {
-                RenderAccount(account, saverSubtitle);
-            }
-            @foreach (var account in _2UpSavers)
-            {
-                RenderAccount(account, "2UP SAVER");
-            }
-
-            <MudDivider />
-
-            @if (_homeLoanAccount != null)
-            {
-                RenderAccount(_homeLoanAccount);
-            }
-        }
-
-        @{
-            void RenderAccount(AccountResource account, string? subtitle = null)
-            {
-                <MudPaper>
-                    <MudButton FullWidth="true" Class="pa-6 justify-start" Color="Color.Transparent"
-                        Href="@($"transactions?account={account.Id}")">
-                        <MudStack Spacing="0">
-                            <MudText Typo="Typo.body1" Align="Align.Left">
-                                @account.Attributes.DisplayName
-                            </MudText>
-                            @if (subtitle != null)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-disabled">
-                                    @subtitle
-                                </MudText>
-                            }
-                        </MudStack>
-                        <MudSpacer />
-                        <MudText Typo="Typo.body1" Align="Align.Right" Style="white-space:nowrap">
-                            @account.Attributes.Balance.ToDisplayString()
-                        </MudText>
-                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class=" ml-6 mud-text-disabled" />
-                    </MudButton>
-                </MudPaper>
-            }
-        }
-    </MudStack>
+        </MudStack>
+    }
 </EnsureAuthenticated>

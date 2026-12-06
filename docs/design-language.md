@@ -1,11 +1,11 @@
 # Design language
 
-Distilled from the transaction list (`TransactionList` / `TransactionItem` / `TransactionAvatar`, styles in `.txn-*` in `Updog.WebApp/wwwroot/css/app.css`). Use it when building or uplifting any other surface. MudBlazor still supplies the shell (layout, inputs, dialogs, charts); this governs how *data* is presented.
+Distilled from the transaction list (`TransactionList` / `TransactionItem` / `TransactionAvatar`, styles in `.txn-*` in `Updog.WebApp/wwwroot/css/app.css`) and since applied to every page except the Debug viewers. Use it when building or uplifting any other surface. MudBlazor still supplies the shell (layout, inputs, dialogs, charts); this governs how *data* is presented.
 
 ## Principles
 
 1. **Content sets the hierarchy, not chrome.** Each item has one primary (what it is), one figure (how much), muted secondary text, and everything rare goes behind a click. No icons, borders or badges that repeat what the text already says.
-2. **Colour is information.** Exactly one decorative channel: the spending-bucket colour (rail, avatar tint, category text), which matches the Spending charts. Semantic colours are reserved: success = money in, warning = pending. Never use colour for ornament.
+2. **Colour is information.** One decorative channel, the rail/tint: the spending-bucket colour on transactions (rail, avatar tint, category text, matching the Spending charts), the account kind on accounts. Semantic colours are reserved: success = money in, warning = pending. Spent, out and remaining are never red; never use colour for ornament.
 3. **Progressive disclosure.** Rows show what you need to recognise and compare; click for the rest (`aria-expanded`, a native `<button>`, no hover-only affordances). Absent data renders nothing, except where absence is meaningful ("Uncategorized", muted).
 4. **Numbers are first-class.** Tabular figures, right-aligned, one amount column. Outgoing is unsigned (spending is the common case); only money in is `+` and green. Qualifiers (pending, foreign, round-up) sit directly under the amount they qualify.
 5. **Density is the user's choice.** Same data in two layouts (Comfortable / Compact), toggled and persisted, never two different feature sets. Compact is an aligned ledger; comfortable is roomy cards.
@@ -16,16 +16,31 @@ Distilled from the transaction list (`TransactionList` / `TransactionItem` / `Tr
 
 ## Mechanics to reuse
 
-- **Scoped tokens**: component CSS defines its variables on the root (`--txn-muted`, `--txn-line`, `--txn-hover`, `--txn-rail`, `--txn-tint`) and everything else reads them. When a second feature needs them, promote to shared `--updog-*` names instead of copying.
-- **Prefix classes** by component family (`.txn-*`); never add generic global classes.
-- **Spacing**: rem-based, small steps (`.15 .35 .75 1.1rem`); 1px palette-derived lines; `.75rem` radius for cards; 3px (compact) / 4px (comfortable) rail.
-- **Type**: name 1rem/500, secondary .8rem muted, tertiary/flags .75rem, figures 600 (comfortable) / 500 (compact).
-- **Pure logic out of markup**: formatting and classification live in `Updog.Core` helpers with tests (`TransactionDisplay`); components stay presentational.
-- **Preview before wiring**: prototype variants on a throwaway route with synthetic data, check dark + light and desktop + mobile, then wire into the real components and delete the prototype.
+- **Shared tokens** live on `:root` in `app.css` as `--updog-*` (`muted`, `line`, `hover`, `radius`, `credit`, `pending`), all derived from MudBlazor palette variables. New surfaces read these; `.txn-list` aliases them as `--txn-*`. Add a token here rather than copying a `color-mix` into a second place.
+- **Prefix classes** by component family (`.txn-*`, `.panel-*`, `.stat-*`, `.acct-*`, `.ledger`, `.page-*`); never add generic global classes.
+- **Spacing**: rem-based, small steps (`.15 .35 .75 1.1rem`); 1px palette-derived lines; `.75rem` radius for cards; 3px (compact) / 4px (comfortable and account) rail. Stack page sections with `MudStack Spacing="5"`.
+- **Type**: page title 1.6rem/600; panel/day heading .85rem/600; name 1rem/500, secondary .8rem muted, tertiary/flags .75rem; stat figures 1.35rem/600 (lead 1.6rem) with a .7rem uppercase label; list figures 600 (comfortable) / 500 (compact).
+- **Pure logic out of markup**: formatting, grouping and classification live in `Updog.Core` helpers with tests (`TransactionDisplay`, `MoneyDisplay`, `TextDisplay`, `AccountGrouping`); components stay presentational.
+- **Preview before wiring**: prototype variants on a throwaway route with synthetic data, check dark + light and desktop + mobile, then wire into the real components and delete the prototype. To see real pages without an Up token, point `UpBankApiClient` at a local mock server serving synthetic JSON (temporarily; never commit it). Check mobile in a narrow `<iframe>`, not by resizing the viewport.
+
+## Building blocks
+
+| Component | Use it for |
+| --- | --- |
+| `PageHeader` | Every page's title; optional muted subtitle (only when the title says too little) and page-level `Actions` (e.g. a timeframe select). |
+| `Panel` | A titled region. `Boxed` (default) is the bordered card with a tinted head, like a comfortable day card; `Flush` lets rows run edge to edge inside it; `Boxed="false"` is a plain titled region for content that draws its own borders (the transaction list). `Aside` holds a muted summary or control. Replaces `MudPaper` + `h6`. |
+| `StatStrip` + `Stat` | The figures at the top of an insight: label, one figure, qualifier directly under it. `Credit` only for money in; out and remaining are neutral and unsigned; net uses `MoneyDisplay.NetText`. `Lead` makes one stat the headline (spans a row on mobile). |
+| `.page-bar` | Filters and pagers as a flat row of inputs with no surrounding paper; selects share a line and cap at 14rem. |
+| `.acct-item` | An account as a link row: name, muted `2Up` marker only for joint accounts, balance as the figure. Rail colour is the account kind (spending = primary, saver = info, other = muted); group totals sit in the panel `Aside` only when a group has more than one account. |
+| `.ledger` | Plain aligned `<table>` for non-transaction rows (muted uppercase headers, right-aligned numbers, hairline rows). |
+| `.action-row` | A button beside the sentence that says what it does; the primary action is the safe, common one (Quick update), the heavy one is outlined. |
+| `.updog-muted` | Empty and loading-status lines. |
+
+Rule of thumb: don't draw a box around something that already draws boxes (day cards in a bordered panel read as double chrome), and don't colour a figure unless the colour is information.
 
 ## Where to apply next
 
-- **Accounts / Home loan**: account cards as rail items (rail = account type), balance as the right-aligned figure, ownership/type as muted secondary.
-- **Salary / Insights summaries**: period rows as grouped list with summary headers; one figure per row; qualifiers under the figure.
-- **Debug and Data Management tables**: the compact ledger pattern (aligned columns, muted headers, expandable detail) instead of raw `MudTable`s.
-- **Empty and loading states**: one muted line, same typography as secondary text.
+- **Debug tables** (`ExpandableResourceTable`, `DebugFilterPanel`): raw viewers still use `MudTable`; move to the `.ledger` pattern with expandable detail.
+- **Charts**: they still use MudBlazor's default series colours (only Spending and the Salary Sankey use bucket colours). Total balance, home loan balance and interest could take palette-derived colours.
+- **Account detail**: an account page (balance, recent transactions via `TransactionList`) would give the Accounts rows a better destination than the filtered Transactions page.
+- **Loading states**: still `MudProgressLinear`; consider skeleton rows that match the final layout.

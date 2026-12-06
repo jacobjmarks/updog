@@ -1,0 +1,25 @@
+@namespace Updog.WebApp.Components
+
+<header class="page-head">
+    <div class="page-titles">
+        <h1>@Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <p class="page-sub">@Subtitle</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="page-actions">@Actions</div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>One muted line under the title; omit it when the title says enough.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Page-level controls, aligned to the end of the header.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+}
