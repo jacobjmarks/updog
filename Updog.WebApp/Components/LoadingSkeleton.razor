@@ -1,0 +1,39 @@
+@namespace Updog.WebApp.Components
+
+@* Placeholder shaped like the content that is coming, so the page does not jump when it arrives. *@
+<div class="skel" role="status" aria-busy="true">
+    <span class="visually-hidden">Loading…</span>
+    @if (Stats > 0)
+    {
+        <div class="skel-panel skel-stats" aria-hidden="true">
+            @for (var i = 0; i < Stats; i++)
+            {
+                <div><span class="skel-bar skel-label"></span><span class="skel-bar skel-figure"></span></div>
+            }
+        </div>
+    }
+    @for (var i = 0; i < Charts; i++)
+    {
+        <div class="skel-panel" aria-hidden="true"><span class="skel-bar skel-chart"></span></div>
+    }
+    @if (Rows > 0)
+    {
+        <div class="skel-panel skel-rows" aria-hidden="true">
+            @for (var i = 0; i < Rows; i++)
+            {
+                <div class="skel-row"><span class="skel-bar skel-name"></span><span class="skel-bar skel-amount"></span></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Headline figures, as in a <see cref="StatStrip"/>.</summary>
+    [Parameter] public int Stats { get; set; }
+
+    /// <summary>Chart-sized blocks.</summary>
+    [Parameter] public int Charts { get; set; }
+
+    /// <summary>List rows, as in a transaction or account list.</summary>
+    [Parameter] public int Rows { get; set; }
+}

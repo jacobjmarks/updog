@@ -13,7 +13,7 @@ public partial class InsightsTotalBalance
 
     private InOutSummary? _inOut;
     private List<ChartSeries<double>> _balanceChartSeries = [];
-    private readonly TimeSeriesChartOptions _balanceChartOptions = new() { YAxisFormat = "C0", ShowLegend = false };
+    private readonly TimeSeriesChartOptions _balanceChartOptions = ChartStyle.TimeSeries();
 
     protected override Task OnAuthenticatedInitializedAsync(CancellationToken ct) => LoadAsync(ct);
 

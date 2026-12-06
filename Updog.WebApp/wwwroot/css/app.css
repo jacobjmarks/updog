@@ -98,12 +98,12 @@ code {
 .panel-boxed.panel-flush > .panel-body { padding: 0; }
 
 /* Stat strip: label, one figure, qualifier directly under the figure. */
-.stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem 1.5rem; margin: 0; font-variant-numeric: tabular-nums; }
+.stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem 1.5rem; margin: 0; font-variant-numeric: tabular-nums; }
 .stat { min-width: 0; }
 .stat dt, .stat dd { margin: 0; }
 .stat-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--updog-muted); }
 .stat-fig { margin-top: .15rem !important; font-size: 1.35rem; font-weight: 600; line-height: 1.25; white-space: nowrap; }
-.stat-lead .stat-fig { font-size: 1.6rem; }
+.stat-lead .stat-fig { font-size: 1.5rem; }
 .stat-note { margin-top: .1rem !important; font-size: .8rem; color: var(--updog-muted); }
 .stat-credit { color: var(--updog-credit); }
 
@@ -140,6 +140,26 @@ code {
 .pager-label { display: flex; flex-direction: column; align-items: center; min-width: 10rem; line-height: 1.25; }
 .pager-label b { font-weight: 500; }
 .pager-label span { font-size: .8rem; color: var(--updog-muted); }
+
+/* Loading: skeletons shaped like the content, and a dimmed list while a new one replaces it. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 2000; padding: .5rem .9rem; border-radius: .5rem; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); border: 2px solid var(--mud-palette-primary); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.skel { display: flex; flex-direction: column; gap: 1.25rem; }
+.skel-panel { border: 1px solid var(--updog-line); border-radius: var(--updog-radius); padding: 1.1rem; }
+.skel-bar { display: block; border-radius: .35rem; background: linear-gradient(90deg, color-mix(in srgb, var(--updog-line) 55%, transparent) 25%, var(--updog-hover) 50%, color-mix(in srgb, var(--updog-line) 55%, transparent) 75%); background-size: 300% 100%; animation: skel-shimmer 1.6s ease-in-out infinite; }
+.skel-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem 1.5rem; }
+.skel-label { width: 4rem; height: .6rem; margin-bottom: .5rem; }
+.skel-figure { width: 8rem; height: 1.3rem; }
+.skel-chart { height: 14rem; }
+.skel-rows { padding: 0; }
+.skel-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 1.1rem; border-top: 1px solid var(--updog-line); }
+.skel-row:first-child { border-top: 0; }
+.skel-name { width: 40%; height: .9rem; }
+.skel-amount { width: 5rem; height: .9rem; }
+.is-loading { opacity: .55; transition: opacity .15s; pointer-events: none; }
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel-bar { animation: none; } }
 
 @media (max-width: 599.98px) {
     .page-head h1 { font-size: 1.4rem; }

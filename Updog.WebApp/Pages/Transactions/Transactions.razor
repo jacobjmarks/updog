@@ -22,14 +22,18 @@
             <TransactionViewToggle @bind-Options="_viewOptions" />
         </div>
 
-        @if (_loading)
+        @if (_loading && _transactions.Count == 0)
         {
-            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            <LoadingSkeleton Rows="6" />
         }
-
-        <TransactionList Transactions="_transactions" Options="_viewOptions" Lookups="_lookups"
-                         ShowAccount="@string.IsNullOrEmpty(FilterByAccountId)"
-                         EmptyText="@(_loading ? "Loading…" : "No transactions found")" />
+        else
+        {
+            <div class="@(_loading ? "is-loading" : null)" aria-busy="@(_loading ? "true" : "false")">
+                <TransactionList Transactions="_transactions" Options="_viewOptions" Lookups="_lookups"
+                                 ShowAccount="@string.IsNullOrEmpty(FilterByAccountId)"
+                                 EmptyText="No transactions found" />
+            </div>
+        }
 
         @if (NextPageLink != null)
         {

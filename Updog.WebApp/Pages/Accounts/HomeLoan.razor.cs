@@ -23,24 +23,17 @@ public partial class HomeLoan
     private bool _loading = true;
 
     private List<ChartSeries<double>> _balanceChartSeries = [];
-    private readonly TimeSeriesChartOptions _balanceChartOptions = new()
-    {
-        YAxisFormat = "C",
-        ShowLegend = false,
-        TimeLabelSpacing = TimeSpan.FromDays(60),
-        TimeLabelFormat = "MMM \\'yy",
-    };
+    private readonly TimeSeriesChartOptions _balanceChartOptions = ChartStyle.TimeSeries();
     private List<ChartSeries<double>> _interestChartSeries = [];
-    private readonly TimeSeriesChartOptions _interestChartOptions = new()
-    {
-        YAxisFormat = "C",
-        ShowLegend = false,
-        TimeLabelSpacing = TimeSpan.FromDays(60),
-        TimeLabelFormat = "MMM \\'yy",
-    };
+    private readonly TimeSeriesChartOptions _interestChartOptions = ChartStyle.TimeSeries();
 
     protected override async Task OnAuthenticatedInitializedAsync(CancellationToken ct)
     {
+        _balanceChartOptions.TimeLabelSpacing = TimeSpan.FromDays(60);
+        _balanceChartOptions.TimeLabelFormat = "MMM \\'yy";
+        _interestChartOptions.TimeLabelSpacing = TimeSpan.FromDays(60);
+        _interestChartOptions.TimeLabelFormat = "MMM \\'yy";
+
         _loading = true;
         try
         {
@@ -68,8 +61,6 @@ public partial class HomeLoan
             _balanceChartSeries.Add(new() { Data = ToChartData(insights.BalanceSeries) });
 
             // Chart: Interest
-            _interestChartSeries.Add(new());
-            _interestChartSeries.Add(new());
             _interestChartSeries.Add(new() { Data = ToChartData(insights.InterestSeries) });
         }
         finally

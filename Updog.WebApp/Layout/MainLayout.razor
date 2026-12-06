@@ -6,11 +6,13 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
+<a class="skip-link" href="#main-content">Skip to content</a>
+
 <MudLayout>
     <MudAppBar>
         <MudHidden Breakpoint="Breakpoint.Md">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-                           OnClick="OnMenuButtonClicked" />
+                           OnClick="OnMenuButtonClicked" aria-label="Toggle navigation menu" />
         </MudHidden>
         <MudText Typo="Typo.h6" Class="ml-3">
             <MudLink Href="" Typo="Typo.inherit" Color="Color.Inherit" Underline="Underline.None">
@@ -32,52 +34,37 @@
     </MudAppBar>
     <MudDrawer @bind-Open="@_drawerOpen" ClipMode="DrawerClipMode.Always">
         <MudNavMenu Rounded="true">
-            <MudNavLink Href="accounts" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)"
-                        Icon="@Icons.Material.Filled.AccountBalanceWallet">
-                Accounts
-            </MudNavLink>
-            <MudNavLink Href="transactions" Match="NavLinkMatch.Prefix" Disabled="@(!AppState.UserIsLoggedIn)"
-                        Icon="@Icons.Material.Filled.CompareArrows">
-                Transactions
-            </MudNavLink>
-            <MudNavGroup Title="Insights" Icon="@Icons.Material.Filled.Insights" Expanded="true"
-                         Disabled="@(!AppState.UserIsLoggedIn)">
-                <MudNavLink Href="insights/total-balance" Match="NavLinkMatch.All"
-                            Disabled="@(!AppState.UserIsLoggedIn)">
-                    Total Balance
-                </MudNavLink>
-                <MudNavLink Href="insights/spending" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
-                    Spending
-                </MudNavLink>
-                <MudNavLink Href="insights/salary" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
-                    Salary
-                </MudNavLink>
-            </MudNavGroup>
-            <MudNavLink Href="home-loan" Match="NavLinkMatch.All"
-                        Disabled="@(!AppState.UserIsLoggedIn || !AppState.UserHasHomeLoanAccount)"
-                        Icon="@Icons.Material.Filled.Home">
-                Home Loan
-            </MudNavLink>
-            <MudNavLink Href="data" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)"
-                        Icon="@Icons.Material.Filled.ManageHistory">
-                Data Management
-            </MudNavLink>
-            <MudDivider />
-            <MudNavGroup Title="Debug" Icon="@Icons.Material.Filled.BugReport" Disabled="@(!AppState.UserIsLoggedIn)">
-                <MudNavLink Href="debug/transactions" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
-                    Transactions
-                </MudNavLink>
-                <MudNavLink Href="debug/accounts" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
+            @if (AppState.UserIsLoggedIn)
+            {
+                <MudNavLink Href="accounts" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.AccountBalanceWallet">
                     Accounts
                 </MudNavLink>
-                <MudNavLink Href="debug/categories" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
-                    Categories
+                <MudNavLink Href="transactions" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.CompareArrows">
+                    Transactions
                 </MudNavLink>
-                <MudNavLink Href="debug/tags" Match="NavLinkMatch.All" Disabled="@(!AppState.UserIsLoggedIn)">
-                    Tags
+                <MudNavGroup Title="Insights" Icon="@Icons.Material.Filled.Insights" Expanded="true">
+                    <MudNavLink Href="insights/total-balance" Match="NavLinkMatch.All">Total Balance</MudNavLink>
+                    <MudNavLink Href="insights/spending" Match="NavLinkMatch.All">Spending</MudNavLink>
+                    <MudNavLink Href="insights/salary" Match="NavLinkMatch.All">Salary</MudNavLink>
+                </MudNavGroup>
+                @if (AppState.UserHasHomeLoanAccount)
+                {
+                    <MudNavLink Href="home-loan" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
+                        Home Loan
+                    </MudNavLink>
+                }
+                <MudDivider />
+                <MudNavLink Href="data" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.ManageHistory">
+                    Data Management
                 </MudNavLink>
-            </MudNavGroup>
-            <MudDivider />
+                <MudNavGroup Title="Debug" Icon="@Icons.Material.Filled.BugReport">
+                    <MudNavLink Href="debug/transactions" Match="NavLinkMatch.All">Transactions</MudNavLink>
+                    <MudNavLink Href="debug/accounts" Match="NavLinkMatch.All">Accounts</MudNavLink>
+                    <MudNavLink Href="debug/categories" Match="NavLinkMatch.All">Categories</MudNavLink>
+                    <MudNavLink Href="debug/tags" Match="NavLinkMatch.All">Tags</MudNavLink>
+                </MudNavGroup>
+                <MudDivider />
+            }
             <MudNavLink Href="about" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Info">
                 About
             </MudNavLink>
@@ -99,7 +86,7 @@
         </MudNavMenu>
     </MudDrawer>
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.Medium" Class="py-5">
+        <MudContainer id="main-content" MaxWidth="MaxWidth.Medium" Class="py-5">
             @Body
         </MudContainer>
         @* <MudScrollToTop>

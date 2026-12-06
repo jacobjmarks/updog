@@ -34,13 +34,18 @@ Distilled from the transaction list (`TransactionList` / `TransactionItem` / `Tr
 | `.acct-item` | An account as a link row: name, muted `2Up` marker only for joint accounts, balance as the figure. Rail colour is the account kind (spending = primary, saver = info, other = muted); group totals sit in the panel `Aside` only when a group has more than one account. |
 | `.ledger` | Plain aligned `<table>` for non-transaction rows (muted uppercase headers, right-aligned numbers, hairline rows). |
 | `.action-row` | A button beside the sentence that says what it does; the primary action is the safe, common one (Quick update), the heavy one is outlined. |
-| `.updog-muted` | Empty and loading-status lines. |
+| `.updog-muted` | Empty and status lines. |
+| `LoadingSkeleton` | Loading state for a page: `Stats`, `Charts` and `Rows` give placeholders shaped like the content that replaces them, so nothing jumps. Not for spinners over long, status-reporting work (Data Management, Get started keep a spinner plus a muted status line). When a list is replaced rather than first shown, keep the old one and dim it with `.is-loading` + `aria-busy`. |
+| `ChartStyle.TimeSeries()` | Options for every time-series chart: accent line (not MudBlazor's default blue), whole-dollar axis, fewer ticks, no legend. Stacked/Sankey charts use the bucket palette. |
 
 Rule of thumb: don't draw a box around something that already draws boxes (day cards in a bordered panel read as double chrome), and don't colour a figure unless the colour is information.
+
+## Navigation
+
+The drawer only lists what the user can use: logged out it is just About and Login; Home Loan appears only when the user has a loan. Disabled links are noise (absent data renders nothing). Groups: everyday pages, then Data Management and Debug, then About and Logout, separated by dividers. A skip link and an `aria-label` on the menu button are part of the shell.
 
 ## Where to apply next
 
 - **Debug tables** (`ExpandableResourceTable`, `DebugFilterPanel`): raw viewers still use `MudTable`; move to the `.ledger` pattern with expandable detail.
-- **Charts**: they still use MudBlazor's default series colours (only Spending and the Salary Sankey use bucket colours). Total balance, home loan balance and interest could take palette-derived colours.
+- **Chart colours**: the Salary Sankey and Spending bars use fixed bucket hex colours, including a near-white "uncategorized" that nearly vanishes on the light theme; pick a theme-safe neutral. MudBlazor's tick spacing (powers of two) can't be set directly.
 - **Account detail**: an account page (balance, recent transactions via `TransactionList`) would give the Accounts rows a better destination than the filtered Transactions page.
-- **Loading states**: still `MudProgressLinear`; consider skeleton rows that match the final layout.
