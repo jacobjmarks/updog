@@ -17,8 +17,9 @@ public enum SaverFlag
 }
 
 /// <summary>What an account row shows for its saver. <see cref="Fraction"/> is null when there is nothing to measure;
-/// <see cref="GoalCents"/> is null unless the saver has a goal amount.</summary>
-public sealed record SaverSummary(string? Label, double? Fraction, long? GoalCents, IReadOnlyList<string> Details, IReadOnlyList<SaverFlag> Flags);
+/// <see cref="GoalCents"/> is null unless the saver has a goal amount; <see cref="Emoji"/> is null when the saver's
+/// icon is not a Unicode emoji. The remaining amount is not a detail: the progress bar and "of goal" figure show it.</summary>
+public sealed record SaverSummary(string? Label, string? Emoji, double? Fraction, long? GoalCents, IReadOnlyList<string> Details, IReadOnlyList<SaverFlag> Flags);
 
 /// <summary>Pure helpers for presenting savers. Joins savers to accounts and derives goal progress per product type.</summary>
 public static class SaverDisplay
@@ -92,7 +93,6 @@ public static class SaverDisplay
         {
             fraction = goal.Fraction;
             goalCents = goal.GoalCents;
-            details.Add(goal.RemainingCents == 0 ? "Goal reached" : $"{MoneyDisplay.Cents(goal.RemainingCents)} to go");
             if (goal.GoalDate is { } goalDate)
                 details.Add($"Goal by {DateText(goalDate)}");
         }
@@ -127,7 +127,7 @@ public static class SaverDisplay
         else if (info.AutoTransferEnabled && !essentials)
             flags.Add(SaverFlag.AutoTransfer);
 
-        return new SaverSummary(SubtypeLabel(attributes.SaverType), fraction, goalCents, details, flags);
+        return new SaverSummary(SubtypeLabel(attributes.SaverType), EmojiShortcodes.Resolve(info.IconType), fraction, goalCents, details, flags);
     }
 
     public static string FlagLabel(SaverFlag flag) => flag switch

@@ -28,20 +28,24 @@ public partial class Accounts
         }
     }
 
-    /// <summary>"2Up" for joint accounts, then the saver product (e.g. "2Up · Maybuy"); null when neither applies.</summary>
-    private string? Subtitle(AccountResource account)
+    /// <summary>One muted line under the name: "2Up", the saver product when it isn't a plain saver (Maybuy, Save Up
+    /// 1000, ...), and the saver's own details (goal date, installments, ...); null when there is nothing to say.</summary>
+    private static string? Subtitle(AccountResource account, SaverSummary? summary)
     {
-        var product = _saverSummaries.TryGetValue(account.Id, out var summary)
-            ? summary.Label
-            : SaverDisplay.SubtypeLabel(account.Attributes.AccountSubtype);
+        var product = summary?.Label ?? SaverDisplay.SubtypeLabel(account.Attributes.AccountSubtype);
         // A plain saver repeats the "Savers" group title, so only other products are named.
         if (product == SaverDisplay.SubtypeLabel(SaverTypes.Saver))
             product = null;
 
-        var parts = new[] { account.IsJoint() ? "2Up" : null, product }.Where(part => part is not null);
-        var text = string.Join(" · ", parts);
+        var parts = new List<string>();
+        if (account.IsJoint())
+            parts.Add("2Up");
+        if (product is not null && account.KindOf() is not (AccountKind.Essentials or AccountKind.Maybuy))
+            parts.Add(product);
+        if (summary is not null)
+            parts.AddRange(summary.Details);
 
-        return text.Length == 0 ? null : text;
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private static int BarPercent(double fraction) => (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
@@ -49,8 +53,19 @@ public partial class Accounts
     private static string RailClass(AccountKind kind) => kind switch
     {
         AccountKind.Spending => "acct-rail-spending",
-        AccountKind.Saver => "acct-rail-saver",
+        AccountKind.Essentials or AccountKind.Saver or AccountKind.Maybuy => "acct-rail-saver",
         _ => "",
+    };
+
+    /// <summary>Stand-in for the emoji, which only savers (and a few named accounts) have.</summary>
+    private static string KindIcon(AccountResource account) => account.KindOf() switch
+    {
+        AccountKind.Spending => account.IsJoint() ? Icons.Material.Filled.Group : Icons.Material.Filled.AccountBalanceWallet,
+        AccountKind.Essentials => Icons.Material.Filled.Receipt,
+        AccountKind.Saver => Icons.Material.Filled.Savings,
+        AccountKind.Maybuy => Icons.Material.Filled.ShoppingBag,
+        AccountKind.Loan => Icons.Material.Filled.Home,
+        _ => Icons.Material.Filled.AccountBalance,
     };
 
     private static string FlagIcon(SaverFlag flag) => flag switch

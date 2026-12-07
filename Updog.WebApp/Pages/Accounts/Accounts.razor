@@ -22,12 +22,9 @@
         <MudStack Spacing="5">
             @foreach (var group in _groups)
             {
-                var total = GroupTotal(group);
-                var withIcon = group.Kind == AccountKind.Saver
-                    && group.Accounts.Any(a => TextDisplay.SplitLeadingEmoji(a.Attributes.DisplayName).Emoji is not null);
                 <Panel Title="@group.Title" Flush="true">
                     <Aside>
-                        @if (total is not null)
+                        @if (GroupTotal(group) is { } total)
                         {
                             <span title="Combined balance">@total</span>
                         }
@@ -36,63 +33,24 @@
                         @foreach (var account in group.Accounts)
                         {
                             var summary = _saverSummaries.GetValueOrDefault(account.Id);
-                            var (emoji, name) = group.Kind == AccountKind.Saver
-                                ? TextDisplay.SplitLeadingEmoji(account.Attributes.DisplayName)
-                                : (null, account.Attributes.DisplayName);
-                            var balance = account.Attributes.Balance.ToDisplayString();
-                            <a class="acct-item @RailClass(group.Kind) @(withIcon ? "acct-with-icon" : null)" href="@($"transactions?account={account.Id}")">
-                                @if (withIcon)
-                                {
-                                    <span class="acct-emoji" aria-hidden="true">@emoji</span>
-                                }
-                                <span class="acct-main">
-                                    <span class="acct-name">@name</span>
-                                    @if (Subtitle(account) is { } subtitle)
+                            var (nameEmoji, name) = TextDisplay.SplitLeadingEmoji(account.Attributes.DisplayName);
+                            var emoji = summary?.Emoji ?? nameEmoji;
+                            var subtitle = Subtitle(account, summary);
+                            <a class="acct-item @RailClass(group.Kind)" href="@($"transactions?account={account.Id}")">
+                                <span class="acct-icon" aria-hidden="true">
+                                    @if (emoji is not null)
                                     {
-                                        <span class="acct-sub">@subtitle</span>
+                                        <span class="acct-emoji">@emoji</span>
+                                    }
+                                    else
+                                    {
+                                        <MudIcon Icon="@KindIcon(account)" Size="Size.Small" />
                                     }
                                 </span>
-                                @if (summary is null)
-                                {
-                                    <span class="acct-bal">@balance</span>
-                                }
-                                else
-                                {
-                                    <span class="acct-figures">
-                                        <span class="acct-bal">@balance</span>
-                                        @if (summary.GoalCents is { } goalCents)
-                                        {
-                                            <span class="acct-of">of @MoneyDisplay.Cents(goalCents)</span>
-                                        }
-                                    </span>
-                                }
-                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="acct-go"
-                                         aria-hidden="true" />
-                                @if (summary?.Fraction is { } fraction)
-                                {
-                                    var percent = BarPercent(fraction);
-                                    var reached = percent >= 100;
-                                    <span class="acct-progress @(reached ? "acct-progress-done" : null)">
-                                        <span class="acct-bar" role="progressbar" aria-label="Goal progress"
-                                              aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent"
-                                              aria-valuetext="@($"{percent}% of goal")">
-                                            <span class="acct-bar-fill" style="width: @percent%"></span>
-                                        </span>
-                                        @if (reached)
-                                        {
-                                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Class="acct-done"
-                                                     aria-hidden="true" />
-                                        }
-                                    </span>
-                                }
-                                @if (summary is not null && (summary.Details.Count > 0 || summary.Flags.Count > 0))
-                                {
-                                    <span class="acct-meta">
-                                        @if (summary.Details.Count > 0)
-                                        {
-                                            <span class="acct-detail">@string.Join(" · ", summary.Details)</span>
-                                        }
-                                        @if (summary.Flags.Count > 0)
+                                <span class="acct-main">
+                                    <span class="acct-title">
+                                        <span class="acct-name">@name</span>
+                                        @if (summary is { Flags.Count: > 0 })
                                         {
                                             <span class="acct-flags">
                                                 @foreach (var flag in summary.Flags)
@@ -104,6 +62,28 @@
                                                 }
                                             </span>
                                         }
+                                    </span>
+                                    @if (subtitle is not null)
+                                    {
+                                        <span class="acct-sub">@subtitle</span>
+                                    }
+                                </span>
+                                <span class="acct-figures">
+                                    <span class="acct-bal">@account.Attributes.Balance.ToDisplayString()</span>
+                                    @if (summary?.GoalCents is { } goalCents)
+                                    {
+                                        <span class="acct-of">of @MoneyDisplay.Cents(goalCents)</span>
+                                    }
+                                </span>
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="acct-go"
+                                         aria-hidden="true" />
+                                @if (summary?.Fraction is { } fraction)
+                                {
+                                    var percent = BarPercent(fraction);
+                                    <span class="acct-bar @(percent >= 100 ? "acct-bar-done" : null)" role="progressbar"
+                                          aria-label="Goal progress" aria-valuemin="0" aria-valuemax="100"
+                                          aria-valuenow="@percent" aria-valuetext="@($"{percent}% of goal")">
+                                        <span class="acct-bar-fill" style="width: @percent%"></span>
                                     </span>
                                 }
                             </a>

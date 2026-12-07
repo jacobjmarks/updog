@@ -165,7 +165,7 @@ public sealed class SaverDisplayTests
     }
 
     [Fact]
-    public void Summarize_SaverWithGoal_ListsAmountToGoAndGoalDate()
+    public void Summarize_SaverWithGoal_ListsGoalDate()
     {
         var saver = Saver("sav-1", SaverTypes.Saver, 40_000, new SaverInfoObject
         {
@@ -181,12 +181,12 @@ public sealed class SaverDisplayTests
         Assert.Equal("Saver", summary.Label);
         Assert.Equal(0.4, summary.Fraction!.Value, 6);
         Assert.Equal(100_000, summary.GoalCents);
-        Assert.Equal([$"{MoneyDisplay.Cents(60_000)} to go", "Goal by 30 Jun 2027"], summary.Details);
+        Assert.Equal(["Goal by 30 Jun 2027"], summary.Details);
         Assert.Empty(summary.Flags);
     }
 
     [Fact]
-    public void Summarize_GoalReached_SaysSo()
+    public void Summarize_GoalReached_IsFullBarWithNoDetail()
     {
         var saver = Saver("sav-1", SaverTypes.Saver, 100_000, new SaverInfoObject
         {
@@ -196,7 +196,20 @@ public sealed class SaverDisplayTests
             AmountToReachGoal = Money(0),
         });
 
-        Assert.Equal("Goal reached", Assert.Single(SaverDisplay.Summarize(saver).Details));
+        var summary = SaverDisplay.Summarize(saver);
+
+        Assert.Equal(1.0, summary.Fraction);
+        Assert.Empty(summary.Details);
+    }
+
+    [Fact]
+    public void Summarize_ResolvesIconShortcodeToEmoji()
+    {
+        var known = Saver("sav-1", SaverTypes.Saver, 0, new SaverInfoObject { Name = "Invented", IconType = ":ice_cube:" });
+        var custom = Saver("sav-2", SaverTypes.MaybeBuy, 0, new SaverInfoObject { Name = "Invented", IconType = ":maybuy:" });
+
+        Assert.Equal("\U0001F9CA", SaverDisplay.Summarize(known).Emoji);
+        Assert.Null(SaverDisplay.Summarize(custom).Emoji);
     }
 
     [Fact]
