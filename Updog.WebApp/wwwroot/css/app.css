@@ -218,6 +218,12 @@ code {
 .txn-detail { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .3rem .75rem; margin: 0; font-size: .82rem; }
 .txn-detail dt { color: var(--txn-muted); }
 .txn-detail dd { margin: 0; }
+/* The Up app deep link only works on a phone or tablet, so it is hidden everywhere else. */
+.txn-open-app { display: none; }
+.txn-open-app dd a { color: var(--mud-palette-primary); }
+@media (hover: none) and (pointer: coarse) {
+    .txn-open-app { display: contents; }
+}
 
 .txn-day-head { display: flex; justify-content: space-between; align-items: baseline; }
 .txn-day-head h3 { margin: 0; font-size: .85rem; font-weight: 600; }

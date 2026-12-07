@@ -110,14 +110,26 @@
         }
     </button>
 
-    @if (_expanded && DetailRows() is { Count: > 0 } details)
+    @if (_expanded)
     {
-        <dl class="txn-detail">
-            @foreach (var (label, value) in details)
-            {
-                <dt>@label</dt>
-                <dd>@value</dd>
-            }
-        </dl>
+        var details = DetailRows();
+        if (details.Count > 0 || a.DeepLinkUrl is not null)
+        {
+            <dl class="txn-detail">
+                @foreach (var (label, value) in details)
+                {
+                    <dt>@label</dt>
+                    <dd>@value</dd>
+                }
+                @* Touch-only: the app link is meaningless on desktop, so CSS hides it there. *@
+                @if (a.DeepLinkUrl is { } deepLink)
+                {
+                    <div class="txn-open-app">
+                        <dt>Up app</dt>
+                        <dd><a href="@deepLink">Open in Up</a></dd>
+                    </div>
+                }
+            </dl>
+        }
     }
 </article>
