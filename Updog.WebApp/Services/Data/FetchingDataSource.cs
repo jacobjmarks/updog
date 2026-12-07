@@ -17,6 +17,9 @@ public sealed class FetchingDataSource(
     public Task<IReadOnlyList<AccountResource>> GetAccountsAsync(CancellationToken ct = default) =>
         cache.GetAccountsAsync(ct);
 
+    public Task<IReadOnlyList<SaverResource>> GetSaversAsync(CancellationToken ct = default) =>
+        cache.GetSaversAsync(ct);
+
     public async Task<IReadOnlyList<TransactionResource>> GetTransactionsAsync(
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,

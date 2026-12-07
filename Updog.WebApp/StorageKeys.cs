@@ -8,6 +8,7 @@ public static class StorageKeys
 
     public const string TransactionsCache = "transactions";
     public const string AccountsCache = "accounts";
+    public const string SaversCache = "savers";
     public const string CategoriesCache = "categories";
     public const string TagsCache = "tags";
 

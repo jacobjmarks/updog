@@ -7,6 +7,9 @@ public sealed class LiveUpBankDataSource(UpBankApiClient client) : IUpBankDataSo
     public async Task<IReadOnlyList<AccountResource>> GetAccountsAsync(CancellationToken ct = default) =>
         await client.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<SaverResource>> GetSaversAsync(CancellationToken ct = default) =>
+        await client.GetAllSaversAsync(ct: ct).ToListAsync(ct);
+
     public async Task<IReadOnlyList<TransactionResource>> GetTransactionsAsync(
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,

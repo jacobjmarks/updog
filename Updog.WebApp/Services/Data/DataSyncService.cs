@@ -4,7 +4,7 @@ using Updog.Core.Models;
 namespace Updog.WebApp.Services;
 
 /// <summary>
-/// Loads and refreshes accounts/transactions/categories/tags into a <see cref="CachedUpBankDataSource"/>
+/// Loads and refreshes accounts/savers/transactions/categories/tags into a <see cref="CachedUpBankDataSource"/>
 /// and persists them to the resource caches. Reports one progress message per step via <paramref name="reportStatus"/>;
 /// the caller clears the status once it has finished updating its own state.
 /// </summary>
@@ -13,6 +13,7 @@ public sealed class DataSyncService(
     CachedUpBankDataSource cache,
     ResourceCacheService<TransactionResource> transactionCache,
     ResourceCacheService<AccountResource> accountCache,
+    ResourceCacheService<SaverResource> saverCache,
     ResourceCacheService<CategoryResource> categoryCache,
     ResourceCacheService<TagResource> tagCache,
     LocalStorageService localStorage,
@@ -26,20 +27,23 @@ public sealed class DataSyncService(
             return false;
 
         var accountsTask = accountCache.TryGetCachedAsync();
+        var saversTask = saverCache.TryGetCachedAsync();
         var transactionsTask = transactionCache.TryGetCachedAsync();
         var categoriesTask = categoryCache.TryGetCachedAsync();
         var tagsTask = tagCache.TryGetCachedAsync();
-        await Task.WhenAll(accountsTask, transactionsTask, categoriesTask, tagsTask);
+        await Task.WhenAll(accountsTask, saversTask, transactionsTask, categoriesTask, tagsTask);
 
         var accounts = await accountsTask;
+        var savers = await saversTask;
         var transactions = await transactionsTask;
         var categories = await categoriesTask;
         var tags = await tagsTask;
 
-        if (accounts is null || transactions is null || categories is null || tags is null)
+        if (accounts is null || savers is null || transactions is null || categories is null || tags is null)
             return false;
 
         cache.Accounts = accounts;
+        cache.Savers = savers;
         cache.Transactions = transactions;
         cache.Categories = categories;
         cache.Tags = tags;
@@ -60,7 +64,7 @@ public sealed class DataSyncService(
         cache.Transactions = transactions;
         cache.TransactionCoverageFrom = transactionSince;
 
-        await RefreshAccountsCategoriesAndTagsAsync(ct);
+        await RefreshAccountsSaversCategoriesAndTagsAsync(ct);
         await localStorage.SetItemAsync(StorageKeys.CacheAccountStatus, AccountStatuses.Current);
 
         cache.IsLoaded = true;
@@ -93,16 +97,22 @@ public sealed class DataSyncService(
         await transactionCache.SaveAsync(merged, ct);
         cache.Transactions = merged;
 
-        await RefreshAccountsCategoriesAndTagsAsync(ct);
+        await RefreshAccountsSaversCategoriesAndTagsAsync(ct);
     }
 
-    private async Task RefreshAccountsCategoriesAndTagsAsync(CancellationToken ct)
+    private async Task RefreshAccountsSaversCategoriesAndTagsAsync(CancellationToken ct)
     {
         reportStatus("Fetching accounts…");
         var accounts = await client.GetAllAccountsAsync(pageSize: PageSizes.Max, filterAccountStatus: AccountStatuses.Current, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await accountCache.SaveAsync(accounts, ct);
         cache.Accounts = accounts;
+
+        reportStatus("Fetching savers…");
+        var savers = await client.GetAllSaversAsync(pageSize: PageSizes.Max, ct: ct).ToListAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        await saverCache.SaveAsync(savers, ct);
+        cache.Savers = savers;
 
         reportStatus("Fetching categories…");
         var categories = (await client.GetCategoriesAsync(ct: ct)).ToList();

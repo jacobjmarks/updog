@@ -17,6 +17,7 @@ public sealed class UpBankApiClient : IDisposable
             new RawJsonCapturingConverter<TransactionResource>(),
             new RawJsonCapturingConverter<CategoryResource>(),
             new RawJsonCapturingConverter<TagResource>(),
+            new RawJsonCapturingConverter<SaverResource>(),
         },
     };
 
@@ -125,6 +126,19 @@ public sealed class UpBankApiClient : IDisposable
         return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
+    /// <summary>Lists active savers. Takes no filters: the endpoint returns current lifecycles only.</summary>
+    public async Task<PagedResource<SaverResource>> GetSaversAsync(
+        int? pageSize = null, CancellationToken ct = default)
+    {
+        var qs = new QueryBuilder();
+        if (pageSize != null)
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
+
+        using var response = await _httpClient.GetAsync("api/v1/savers" + qs, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<PagedResource<SaverResource>>(JsonOptions, ct) ?? throw new JsonException();
+    }
+
     public async Task<T> GetAsync<T>(string url, CancellationToken ct = default)
     {
         using var response = await _httpClient.GetAsync(url, ct);
@@ -198,6 +212,14 @@ public static class UpBankApiClientExtensions
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: pageSize, ct: token), ct);
+    }
+
+    public static IAsyncEnumerable<SaverResource> GetAllSaversAsync(
+        this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
+        CancellationToken ct = default)
+    {
+        return Exhaust(client, (c, token) => c.GetSaversAsync(pageSize: pageSize, ct: token), ct);
     }
 
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(

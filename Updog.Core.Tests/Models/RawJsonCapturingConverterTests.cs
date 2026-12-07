@@ -130,4 +130,126 @@ public sealed class RawJsonCapturingConverterTests
         Assert.Equal(original.Attributes.Amount.ValueInBaseUnits, reread.Attributes.Amount.ValueInBaseUnits);
         Assert.Equal(written, reread.RawJson);
     }
+
+    private const string SaverWithGoal = """
+        {
+          "type": "savers",
+          "id": "saver-holiday",
+          "attributes": {
+            "saverType": "SAVER",
+            "ownershipType": "JOINT",
+            "balance": { "currencyCode": "AUD", "value": "250.00", "valueInBaseUnits": 25000 },
+            "createdAt": "2024-03-01T10:00:00+11:00",
+            "saverInfo": {
+              "name": "Holiday",
+              "goalAmount": { "currencyCode": "AUD", "value": "1000.00", "valueInBaseUnits": 100000 },
+              "goalDate": "2027-06-30",
+              "amountToReachGoal": { "currencyCode": "AUD", "value": "750.00", "valueInBaseUnits": 75000 },
+              "iconType": ":palm_tree:",
+              "locked": false,
+              "roundUpsEnabled": true,
+              "autoTransferEnabled": true,
+              "autoTransferPaused": false
+            },
+            "maybuyInfo": null,
+            "saveUpInfo": null,
+            "essentialsInfo": null,
+            "homeDepositInfo": null
+          },
+          "relationships": {
+            "account": { "data": { "type": "accounts", "id": "acc-holiday" }, "links": { "related": "https://api.up.com.au/api/v1/accounts/acc-holiday" } }
+          },
+          "links": { "self": "https://api.up.com.au/api/v1/savers/saver-holiday" }
+        }
+        """;
+
+    private const string MaybuySaver = """
+        {
+          "type": "savers",
+          "id": "saver-bike",
+          "attributes": {
+            "saverType": "MAYBUY",
+            "ownershipType": "INDIVIDUAL",
+            "balance": { "currencyCode": "AUD", "value": "40.00", "valueInBaseUnits": 4000 },
+            "createdAt": "2024-05-01T09:00:00+10:00",
+            "saverInfo": {
+              "name": "Bike",
+              "goalAmount": null,
+              "goalDate": null,
+              "amountToReachGoal": null,
+              "iconType": ":bike:",
+              "locked": false,
+              "roundUpsEnabled": false,
+              "autoTransferEnabled": false,
+              "autoTransferPaused": false
+            },
+            "maybuyInfo": {
+              "url": "https://example.com/product",
+              "price": { "currencyCode": "AUD", "value": "300.00", "valueInBaseUnits": 30000 },
+              "installments": 6,
+              "installmentFrequency": "MONTHLY",
+              "installmentAmount": { "currencyCode": "AUD", "value": "50.00", "valueInBaseUnits": 5000 },
+              "status": "ACTIVE",
+              "createdAt": "2024-05-01T09:00:00+10:00",
+              "savedAt": null,
+              "boughtAt": null,
+              "completedAt": null,
+              "completedInstallments": 0,
+              "remainingInstallments": 6,
+              "remainingAmount": { "currencyCode": "AUD", "value": "300.00", "valueInBaseUnits": 30000 },
+              "nextScheduledAt": "2024-06-01T09:00:00+10:00"
+            },
+            "saveUpInfo": null,
+            "essentialsInfo": null,
+            "homeDepositInfo": null
+          },
+          "relationships": {
+            "account": { "data": { "type": "accounts", "id": "acc-bike" } }
+          }
+        }
+        """;
+
+    [Fact]
+    public void Deserialize_SaverPage_MapsSaverAndMaybuyInfoAndCapturesRawJson()
+    {
+        var json = """{"data":[""" + SaverWithGoal + "," + MaybuySaver + """],"links":{"prev":null,"next":null}}""";
+
+        var page = JsonSerializer.Deserialize<PagedResource<SaverResource>>(json, UpBankApiClient.JsonOptions)!;
+
+        var saver = page.Data.ToList()[0];
+        Assert.Equal(SaverTypes.Saver, saver.Attributes.SaverType);
+        Assert.Equal(AccountOwnershipTypes.Joint, saver.Attributes.OwnershipType);
+        Assert.Equal(25000, saver.Attributes.Balance.ValueInBaseUnits);
+        Assert.Equal("Holiday", saver.Attributes.SaverInfo.Name);
+        Assert.Equal(100000, saver.Attributes.SaverInfo.GoalAmount?.ValueInBaseUnits);
+        Assert.Equal(new DateOnly(2027, 6, 30), saver.Attributes.SaverInfo.GoalDate);
+        Assert.True(saver.Attributes.SaverInfo.RoundUpsEnabled);
+        Assert.Null(saver.Attributes.MaybuyInfo);
+        Assert.Equal("acc-holiday", saver.Relationships?.Account?.Data?.Id);
+        Assert.Equal(SaverWithGoal, saver.RawJson);
+
+        var maybuy = page.Data.ToList()[1];
+        Assert.Equal(SaverTypes.MaybeBuy, maybuy.Attributes.SaverType);
+        Assert.Null(maybuy.Attributes.SaverInfo.GoalDate);
+        Assert.Null(maybuy.Attributes.SaverInfo.GoalAmount);
+        Assert.Equal(MaybuyStatuses.Active, maybuy.Attributes.MaybuyInfo?.Status);
+        Assert.Equal(InstallmentFrequencies.Monthly, maybuy.Attributes.MaybuyInfo?.InstallmentFrequency);
+        Assert.Equal(30000, maybuy.Attributes.MaybuyInfo?.Price?.ValueInBaseUnits);
+        Assert.Null(maybuy.Attributes.MaybuyInfo?.CompletedAt);
+        Assert.Null(maybuy.Attributes.SaveUpInfo);
+        Assert.Equal("acc-bike", maybuy.Relationships?.Account?.Data?.Id);
+        Assert.Equal(MaybuySaver, maybuy.RawJson);
+    }
+
+    [Fact]
+    public void Serialize_SaverRoundTripsGoalDate()
+    {
+        var original = JsonSerializer.Deserialize<SaverResource>(SaverWithGoal, UpBankApiClient.JsonOptions)!;
+
+        var written = JsonSerializer.Serialize(original, UpBankApiClient.JsonOptions);
+        var reread = JsonSerializer.Deserialize<SaverResource>(written, UpBankApiClient.JsonOptions)!;
+
+        Assert.Equal(original.Attributes.SaverInfo.GoalDate, reread.Attributes.SaverInfo.GoalDate);
+        Assert.Equal(original.Attributes.SaverInfo.GoalAmount?.ValueInBaseUnits, reread.Attributes.SaverInfo.GoalAmount?.ValueInBaseUnits);
+    }
 }

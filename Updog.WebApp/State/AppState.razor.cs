@@ -30,6 +30,7 @@ public sealed partial class AppState : IDisposable
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
     [Inject] private IEnumerable<IResourceCacheService> ResourceCaches { get; set; } = null!;
     [Inject] private ResourceCacheService<AccountResource> AccountCache { get; set; } = null!;
+    [Inject] private ResourceCacheService<SaverResource> SaverCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TransactionResource> TransactionCache { get; set; } = null!;
     [Inject] private ResourceCacheService<CategoryResource> CategoryCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TagResource> TagCache { get; set; } = null!;
@@ -132,7 +133,7 @@ public sealed partial class AppState : IDisposable
         _cachedSource = new();
         DataSource = new FetchingDataSource(_cachedSource, UpBankApiClient, TransactionCache, LocalStorageService);
 
-        _sync = new(UpBankApiClient, _cachedSource, TransactionCache, AccountCache, CategoryCache, TagCache, LocalStorageService, SetStatus);
+        _sync = new(UpBankApiClient, _cachedSource, TransactionCache, AccountCache, SaverCache, CategoryCache, TagCache, LocalStorageService, SetStatus);
 
         if (await _sync.TryLoadFromCacheAsync())
             DataIsLoaded = true;
