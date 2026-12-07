@@ -44,7 +44,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
   - `Services/Data/` — `DataSyncService` (plain class: `TryLoadFromCacheAsync`/`FullRefreshAsync`/`PartialRefreshAsync`, reports progress via `Action<string?>`), `CachedUpBankDataSource`, `FetchingDataSource` (backfills older transactions from the API when a request exceeds cached coverage).
   - `Services/ClipboardService.cs` — clipboard access.
   - `wwwroot/` — static assets, `index.html`, `404.html` (GitHub Pages SPA fallback).
-- `scripts/` — standalone Node utilities, not part of the web app. `fetch-up-data.mjs` exports all accounts/transactions/categories/tags (every page) as JSON plus quicktype schemas.
+- `scripts/` — standalone Node utilities, not part of the web app. `fetch-up-data.mjs` exports all accounts/savers/transactions/categories/tags (every page) as JSON plus quicktype schemas.
 
 ## Data flow
 

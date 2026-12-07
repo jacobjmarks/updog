@@ -1,4 +1,4 @@
-// Fetches every record of accounts, transactions, categories and tags from the Up API,
+// Fetches every record of accounts, savers, transactions, categories and tags from the Up API,
 // following pagination to the end, then writes <outDir>/<resource>.json and
 // <outDir>/<resource>.schema.json (quicktype).
 //
@@ -20,6 +20,7 @@ const BACKOFF_BASE_MS = 1000;
 // Categories is the only resource the API does not paginate.
 const RESOURCES = [
   { name: 'accounts', path: 'accounts', paged: true },
+  { name: 'savers', path: 'savers', paged: true },
   { name: 'transactions', path: 'transactions', paged: true, dated: true },
   { name: 'categories', path: 'categories', paged: false },
   { name: 'tags', path: 'tags', paged: true },

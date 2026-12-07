@@ -7,19 +7,29 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 - Auth: `Authorization: Bearer <token>`, set once in the client's default headers.
 - Key check: `GET api/v1/util/ping`; success status = valid key. Run on login and on startup when a key is stored (`AppState`).
 - Key storage: localStorage `api-key` ("remember me") or sessionStorage. Never log or persist elsewhere.
-- Browser-only: plain `new HttpClient()` under WASM (fetch). Requests go straight from the browser to api.up.com.au, no proxy, so Up must allow CORS. The CORS headers are `[unverified]` (not checked in repo).
+- Browser-only: plain `new HttpClient()` under WASM (fetch). Requests go straight from the browser to api.up.com.au, no proxy, so Up must allow CORS. Preflight to `/savers` (Dec 2026) returned `access-control-allow-origin: *` and `access-control-allow-headers: authorization`, so the `Authorization` header passes. Other endpoints `[unverified]`.
 
 ## Endpoints used
 | Client method | Path | Paged | Filters |
 |---|---|---|---|
-| `GetAccountsAsync` | `accounts` | yes | `filter[accountType]`, `filter[ownershipType]` (app only uses `HOME_LOAN`) |
-| `GetTransactionsAsync` | `transactions` | yes | `filter[since]`, `filter[until]`, `filter[status]`, `filter[category]`, `filter[tag]` |
+| `GetAccountsAsync` | `accounts` | yes | `filter[accountType]`, `filter[ownershipType]` (app only uses `HOME_LOAN`), `filter[accountStatus]` (`ALL` default, `CURRENT`) |
+| `GetTransactionsAsync` | `transactions` | yes | `filter[since]`, `filter[until]`, `filter[status]`, `filter[category]`, `filter[tag]`, `filter[accountStatus]` |
 | `GetTransactionsByAccountAsync` | `accounts/{id}/transactions` | yes | same as above |
 | `GetCategoriesAsync` | `categories` | no (`{ data: [] }`) | `filter[parent]` |
 | `GetTagsAsync` | `tags` | yes | none |
 
-- App callers pass only `since`/`until` for transactions; status/category/tag filters are unused by callers found in code.
+- App callers pass only `since`/`until` for transactions; status/category/tag filters are unused by callers found in code. `filter[accountStatus]` defaults to `ALL`; see [Saver lifecycles](#saver-lifecycles).
 - Dates are sent as ISO-8601 (`DateTimeOffset.ToString("o")`).
+
+Spec endpoints the client does **not** call yet (documented below):
+
+| Path | Paged | Filters / params |
+|---|---|---|
+| `savers`, `savers/{id}` | list only | `page[size]` |
+| `accounts/{id}/spending_timeseries` | no | `bucket`, `range[preset]` (+ `range[since]`/`range[until]` for `CUSTOM`), `filter[category]`, `filter[merchant]`, `filter[merchant.name]`, `filter[accountStatus]` |
+| `accounts/{id}/spending_breakdown` | no | `groupBy`, `range[preset]` (+ dates for `CUSTOM`), `limit` (max 100), same filters as timeseries |
+
+See [Savers](#savers) and [Spending endpoints](#spending-endpoints-not-used-by-the-app).
 
 ## OpenAPI specification
 - [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 21 paths: accounts, attachments, categories, savers, spending, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
@@ -129,6 +139,63 @@ Verified on a real export from `scripts/fetch-up-data.mjs` (9 accounts: 1 indivi
 4. Bucketing by day/month? Use local time consistently.
 5. Matching transactions? Use `id`; content is not unique.
 6. Never assume the partner's account, closed savers or `cashback` data are present.
+7. Saver history? Account `createdAt` and transactions can predate the current saver. Choose `ALL` or `CURRENT` on purpose.
+
+## Savers
+REST `savers` and `savers/{id}` (spec: "all active Savers", paginated). Dec 2026 sample: 6 savers, all `SAVER` type, all `JOINT`.
+- The list has exactly the same items as the `SAVER` accounts in `/accounts`. `page[size]` accepted up to 1000; no `filter[...]` params; the sample page had no `links.next`.
+- `GET savers/{id}` returns the same attributes and relationships as the list item.
+- `SaverResource`: `id`, `type`, `attributes`, `relationships`.
+  - `attributes.saverType`: `SAVER`|`MAYBUY`|`SAVE_UP_1000`|`ESSENTIALS`|`HOME_DEPOSIT` (all `SAVER` in the sample).
+  - `attributes.ownershipType`, `attributes.balance` (MoneyObject), `attributes.createdAt` (start of this saver's lifecycle).
+  - `attributes.saverInfo`: `name`, `goalAmount` (MoneyObject|null), `goalDate` (date|null), `amountToReachGoal` (MoneyObject|null), `iconType`, `locked`, `roundUpsEnabled`, `autoTransferEnabled`, `autoTransferPaused`.
+  - `attributes.maybuyInfo`, `saveUpInfo`, `essentialsInfo`, `homeDepositInfo`: type-specific; `null` for `SAVER`.
+  - `relationships.account`: `data.type`, `data.id`, `links.related`.
+- **Join:** saver `id` ≠ account `id` (6/6). `account.relationships.saver.data.id` == `saver.id` (6/6). `saver.relationships.account.data.id` == the account id (6/6). Join on those links, never on equal ids.
+- Saver `balance` == account `balance` (6/6), so the account balance is the saver balance.
+- Sample flags (counts, no values): goal set on 4/6 (`goalAmount` and `amountToReachGoal` non-null); `goalDate` null on 6/6; `locked`, `roundUpsEnabled` and `autoTransferPaused` false on 6/6; `autoTransferEnabled` true on 1/6.
+- Closed savers: the spec says the list is "active" savers and closed accounts vanish from `/accounts`. The sample had no closed saver to test `[unverified]`.
+- Candidate future features (not built): goal progress on the Accounts page (`balance` vs `goalAmount`, `amountToReachGoal`), and locked / round-up / auto-transfer badges.
+
+## Saver lifecycles
+An account can outlive a saver. A saver's account keeps its id; a later saver on the same account gets a new saver id and its own `createdAt`, name and goal. Older transactions stay on the account. Observed in the sample (4 of 6 savers):
+- Account `createdAt` (default `ALL`) is the first-open date. The saver `createdAt` is the current lifecycle start: the same day for 2 savers, 355–1,329 days later for 4.
+- Transactions before the current lifecycle stay in the account history (16, 46 and 103 older transactions on three savers; 0 on the others).
+- `filter[accountStatus]`:
+  - `ALL` (default, same as omitting it): whole account history.
+  - `CURRENT`: only the current lifecycle. Every returned transaction is at or after the saver `createdAt`, and the result is a subset of `ALL`.
+- Effect by endpoint (sample):
+  - `/accounts?filter[accountStatus]=CURRENT`: a saver's `createdAt` becomes its current lifecycle start. Balances unchanged. Non-saver accounts unchanged.
+  - `/transactions`: `ALL` 12,120, `CURRENT` 11,955. The 165 difference equals the sum of the per-saver differences.
+  - `/accounts/{id}/transactions`: same rule, per account.
+  - Spending endpoints: totals change for savers with history (2-year window: 254 → 215 and 114 → 88 transactions on two savers). No change for transactional or home loan accounts.
+- Balances need `ALL`. The account balance is the sum over the full history (the invariant in "Round-ups"), so the app's caches stay `ALL`. Use `CURRENT` only for views that should ignore earlier lifecycles.
+
+## Spending endpoints (not used by the app)
+`GET accounts/{accountId}/spending_timeseries` and `GET accounts/{accountId}/spending_breakdown`. Probed Dec 2026. The summary below is enough to use them.
+
+Parameters:
+- Timeseries: `bucket` (`DAY`|`WEEK`|`MONTH`|`QUARTER`|`YEAR`) and `range[preset]`.
+- Breakdown: `groupBy` (`PARENT_CATEGORY`|`CATEGORY`|`MERCHANT`), `range[preset]`, `limit` (max 100).
+- Both: `filter[category]`, `filter[merchant]` (UUID) or `filter[merchant.name]` + `filter[merchant.name.matchType]`, `filter[accountStatus]` (default `ALL`).
+- Presets: `LAST_7_DAYS`, `LAST_30_DAYS`, `LAST_3_MONTHS`, `LAST_6_MONTHS`, `LAST_12_MONTHS`, `YEAR_TO_DATE`, `CUSTOM`. `CUSTOM` needs both `range[since]` and `range[until]` (RFC 3339 with offset), span ≤ 2 years. `range[since]`/`range[until]` are rejected with any other preset.
+- Rejections (400, `errors[0].detail`): missing `range`; `limit` > 100; since/until without `CUSTOM`; `CUSTOM` without both bounds; span > 2 years.
+
+Response:
+- Common: `currency`, `accountId`, `range` (`preset`, resolved inclusive `since`/`until`), echoed filters.
+- Timeseries: `series[]` of `periodStart` / `periodEnd` (`YYYY-MM-DD` calendar dates, not instants), `label`, `amount` (MoneyObject), `transactionCount`. Plus `totals` (`amount`, `transactionCount`, `averagePerBucket`).
+- Breakdown: `items[]` of `id`, `label`, `amount`, `transactionCount`, `percentage`. Plus `totals` (`amount`, `transactionCount`, `itemCount`), which cover all matching spend even when `limit` cuts the items. Synthetic ids `uncategorized` and `unknown_merchant`.
+- Amounts are positive magnitudes. Empty periods appear with zero. Weeks start Monday, so edge weeks can extend past the range.
+
+Semantics (verified, one transactional account, 7 monthly buckets):
+- Periods are calendar months in the customer's local time. Up's count and cents matched a local sum over `createdAt` (negative `amount` only, HELD included, transfers included, refunds not netted) for every full month. A UTC split did not match. This is the same rule as [up-mcp.md](up-mcp.md) "What spending means".
+- Presets resolve to fixed +10:00 midnights, not DST-aware: `since` = 00:00 of the start day, `until` = 23:59:59 of the last day.
+- A partial first month is clipped by timestamp: a `CUSTOM` window starting 7 Jun counted only the 24 transactions from that date, matching our own count.
+
+Decision: **not used for the Spending, Salary or In/Out pages.**
+- Transfers count as spend (`Transfer`, `Scheduled Transfer`), and they are often most of the total. Our insights exclude internal movements (`IsInternal`), use a saver-specific rule and merge both Spending accounts. The endpoint can't express any of that.
+- It is per account, capped at 2 years, and needs one request per account per view. The app already has the transactions cached, so it adds latency and a second source of truth.
+- It could still cross-check our numbers (compare Up's periods against our raw sums). A Debug page for this was built and removed as not needed.
 
 ## Caching and coverage
 localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>-cache`):
