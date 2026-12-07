@@ -4,13 +4,14 @@ namespace Updog.Core.Tests.Models;
 
 public sealed class AccountGroupingTests
 {
-    private static AccountResource Account(string id, string type, string ownership, int cents) => new()
+    private static AccountResource Account(string id, string type, string ownership, int cents, string? subtype = null) => new()
     {
         Id = id,
         Attributes = new AccountAttributes
         {
             DisplayName = id,
             AccountType = type,
+            AccountSubtype = subtype,
             OwnershipType = ownership,
             Balance = new MoneyObject { CurrencyCode = "AUD", Value = (cents / 100m).ToString("0.00"), ValueInBaseUnits = cents },
         },
@@ -91,5 +92,38 @@ public sealed class AccountGroupingTests
         var groups = AccountGrouping.Group([Account("x", "SOMETHING_NEW", AccountOwnershipTypes.Individual, 5)]);
 
         Assert.Equal(AccountKind.Other, Assert.Single(groups).Kind);
+    }
+
+    [Fact]
+    public void Group_SeparatesProductsAndOrdersThemSpendingEssentialsSaversMaybuysLoan()
+    {
+        var groups = AccountGrouping.Group(
+        [
+            Account("loan", AccountTypes.HomeLoan, AccountOwnershipTypes.Joint, -50_000),
+            Account("maybuy", AccountTypes.Saver, AccountOwnershipTypes.Joint, 100, SaverTypes.MaybeBuy),
+            Account("saver", AccountTypes.Saver, AccountOwnershipTypes.Joint, 200, SaverTypes.Saver),
+            Account("essentials", AccountTypes.Saver, AccountOwnershipTypes.Joint, 300, SaverTypes.Essentials),
+            Account("spend", AccountTypes.Transactional, AccountOwnershipTypes.Individual, 10),
+        ]);
+
+        Assert.Equal(
+            [AccountKind.Spending, AccountKind.Essentials, AccountKind.Saver, AccountKind.Maybuy, AccountKind.Loan],
+            groups.Select(g => g.Kind));
+        Assert.All(groups, g => Assert.Single(g.Accounts));
+    }
+
+    [Fact]
+    public void Group_ListsSaveUpLastAmongSaversAndKeepsHomeDepositAndMissingSubtypeAsSavers()
+    {
+        var groups = AccountGrouping.Group(
+        [
+            Account("save-up", AccountTypes.Saver, AccountOwnershipTypes.Individual, 9_000, SaverTypes.SaveUp1000),
+            Account("home-deposit", AccountTypes.Saver, AccountOwnershipTypes.Individual, 100, SaverTypes.HomeDeposit),
+            Account("legacy", AccountTypes.Saver, AccountOwnershipTypes.Individual, 200),
+        ]);
+
+        var group = Assert.Single(groups);
+        Assert.Equal(AccountKind.Saver, group.Kind);
+        Assert.Equal(["legacy", "home-deposit", "save-up"], group.Accounts.Select(a => a.Id));
     }
 }
