@@ -47,6 +47,45 @@ public sealed class AccountGroupingTests
     }
 
     [Fact]
+    public void Group_OrdersSaversOwnFirstThenByBalanceThenName()
+    {
+        var groups = AccountGrouping.Group(
+        [
+            Account("joint-big", AccountTypes.Saver, AccountOwnershipTypes.Joint, 9_000),
+            Account("own-small", AccountTypes.Saver, AccountOwnershipTypes.Individual, 100),
+            Account("own-b", AccountTypes.Saver, AccountOwnershipTypes.Individual, 500),
+            Account("own-a", AccountTypes.Saver, AccountOwnershipTypes.Individual, 500),
+        ]);
+
+        Assert.Equal(["own-a", "own-b", "own-small", "joint-big"], groups[0].Accounts.Select(a => a.Id));
+    }
+
+    [Fact]
+    public void Group_SaverOrderIgnoresLeadingEmojiInName()
+    {
+        var bills = Account("bills", AccountTypes.Saver, AccountOwnershipTypes.Individual, 100);
+        bills.Attributes.DisplayName = "💵 Bills";
+        var apples = Account("apples", AccountTypes.Saver, AccountOwnershipTypes.Individual, 100);
+        apples.Attributes.DisplayName = "Apples";
+
+        var groups = AccountGrouping.Group([bills, apples]);
+
+        Assert.Equal(["apples", "bills"], groups[0].Accounts.Select(a => a.Id));
+    }
+
+    [Fact]
+    public void Group_KeepsSpendingOrderAsGiven()
+    {
+        var groups = AccountGrouping.Group(
+        [
+            Account("spend-b", AccountTypes.Transactional, AccountOwnershipTypes.Individual, 1),
+            Account("spend-a", AccountTypes.Transactional, AccountOwnershipTypes.Individual, 900),
+        ]);
+
+        Assert.Equal(["spend-b", "spend-a"], groups[0].Accounts.Select(a => a.Id));
+    }
+
+    [Fact]
     public void Group_KeepsUnknownAccountTypesVisible()
     {
         var groups = AccountGrouping.Group([Account("x", "SOMETHING_NEW", AccountOwnershipTypes.Individual, 5)]);

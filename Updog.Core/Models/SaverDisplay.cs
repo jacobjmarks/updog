@@ -5,8 +5,20 @@ namespace Updog.Core.Models;
 /// <summary>Progress toward a saver's goal. Money is in cents; <see cref="Fraction"/> (0..1) is for display only.</summary>
 public sealed record GoalProgress(long BalanceCents, long GoalCents, long RemainingCents, double Fraction, DateOnly? GoalDate);
 
-/// <summary>What an account row shows for its saver. <see cref="Fraction"/> is null when there is nothing to measure.</summary>
-public sealed record SaverSummary(string? Label, double? Fraction, IReadOnlyList<string> Details, IReadOnlyList<string> Badges);
+/// <summary>An attribute of a saver, shown as a small flag. The page maps each one to an icon.</summary>
+public enum SaverFlag
+{
+    Locked,
+    RoundUps,
+    AutoTransfer,
+    AutoTransferPaused,
+    DynamicAutoTransfer,
+    ManualAutoTransfer,
+}
+
+/// <summary>What an account row shows for its saver. <see cref="Fraction"/> is null when there is nothing to measure;
+/// <see cref="GoalCents"/> is null unless the saver has a goal amount.</summary>
+public sealed record SaverSummary(string? Label, double? Fraction, long? GoalCents, IReadOnlyList<string> Details, IReadOnlyList<SaverFlag> Flags);
 
 /// <summary>Pure helpers for presenting savers. Joins savers to accounts and derives goal progress per product type.</summary>
 public static class SaverDisplay
@@ -72,18 +84,20 @@ public static class SaverDisplay
         var attributes = saver.Attributes;
         var info = attributes.SaverInfo;
         var details = new List<string>();
-        var badges = new List<string>();
+        var flags = new List<SaverFlag>();
         double? fraction = null;
+        long? goalCents = null;
 
         if (GoalProgressOf(saver) is { } goal)
         {
             fraction = goal.Fraction;
+            goalCents = goal.GoalCents;
             details.Add(goal.RemainingCents == 0 ? "Goal reached" : $"{MoneyDisplay.Cents(goal.RemainingCents)} to go");
             if (goal.GoalDate is { } goalDate)
                 details.Add($"Goal by {DateText(goalDate)}");
         }
 
-        // Essentials reports its own auto-transfer flags, so the generic auto-transfer badge is replaced by those.
+        // Essentials reports its own auto-transfer flags, so the generic auto-transfer flag is replaced by those.
         var essentials = attributes.SaverType == SaverTypes.Essentials && attributes.EssentialsInfo is not null;
 
         switch (attributes.SaverType)
@@ -96,7 +110,7 @@ public static class SaverDisplay
                 AddSaveUp(saveUp, details);
                 break;
             case SaverTypes.Essentials when attributes.EssentialsInfo is { } essentialsInfo:
-                AddEssentials(essentialsInfo, details, badges);
+                AddEssentials(essentialsInfo, details, flags);
                 break;
             case SaverTypes.HomeDeposit when attributes.HomeDepositInfo is { } home:
                 if (home.ExternalSavings?.ValueInBaseUnits > 0)
@@ -105,16 +119,27 @@ public static class SaverDisplay
         }
 
         if (info.Locked)
-            badges.Add("Locked");
+            flags.Add(SaverFlag.Locked);
         if (info.RoundUpsEnabled)
-            badges.Add("Round-ups");
+            flags.Add(SaverFlag.RoundUps);
         if (info.AutoTransferPaused)
-            badges.Add("Auto-transfer paused");
+            flags.Add(SaverFlag.AutoTransferPaused);
         else if (info.AutoTransferEnabled && !essentials)
-            badges.Add("Auto-transfer");
+            flags.Add(SaverFlag.AutoTransfer);
 
-        return new SaverSummary(SubtypeLabel(attributes.SaverType), fraction, details, badges);
+        return new SaverSummary(SubtypeLabel(attributes.SaverType), fraction, goalCents, details, flags);
     }
+
+    public static string FlagLabel(SaverFlag flag) => flag switch
+    {
+        SaverFlag.Locked => "Locked",
+        SaverFlag.RoundUps => "Round-ups",
+        SaverFlag.AutoTransfer => "Auto-transfer",
+        SaverFlag.AutoTransferPaused => "Auto-transfer paused",
+        SaverFlag.DynamicAutoTransfer => "Dynamic auto-transfer",
+        SaverFlag.ManualAutoTransfer => "Manual auto-transfer",
+        _ => flag.ToString(),
+    };
 
     /// <summary>Saved, goal and remaining amounts in cents, from the type-specific object when it has them.</summary>
     private static (long? Saved, long? Goal, long? Remaining) Amounts(SaverResource saver)
@@ -170,7 +195,7 @@ public static class SaverDisplay
             details.Add("Complete");
     }
 
-    private static void AddEssentials(EssentialsInfoObject essentials, List<string> details, List<string> badges)
+    private static void AddEssentials(EssentialsInfoObject essentials, List<string> details, List<SaverFlag> flags)
     {
         if (essentials.State is not null)
             details.Add(EssentialsStateText(essentials.State));
@@ -179,9 +204,9 @@ public static class SaverDisplay
             details.Add($"{MoneyDisplay.Cents(minimum.ValueInBaseUnits)} needed for bills");
 
         if (essentials.DynamicAutoTransfersEnabled == true)
-            badges.Add("Dynamic auto-transfer");
+            flags.Add(SaverFlag.DynamicAutoTransfer);
         if (essentials.ManualAutoTransfersEnabled == true)
-            badges.Add("Manual auto-transfer");
+            flags.Add(SaverFlag.ManualAutoTransfer);
     }
 
     private static string MaybuyStatusText(string status) => status switch

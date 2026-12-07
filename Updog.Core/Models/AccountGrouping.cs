@@ -25,8 +25,23 @@ public static class AccountGrouping
     public static bool IsJoint(this AccountResource account) =>
         account.Attributes.OwnershipType == AccountOwnershipTypes.Joint;
 
+    /// <summary>Savers: the account's own before joint (2Up), then largest balance first, then by name. The API has no
+    /// custom order and does not say which savers the user has hidden, so this is a display choice.</summary>
+    public static readonly IComparer<AccountResource> SaverOrder = Comparer<AccountResource>.Create((x, y) =>
+    {
+        var byOwnership = x.IsJoint().CompareTo(y.IsJoint());
+        if (byOwnership != 0)
+            return byOwnership;
+
+        var byBalance = y.Attributes.Balance.ValueInBaseUnits.CompareTo(x.Attributes.Balance.ValueInBaseUnits);
+        if (byBalance != 0)
+            return byBalance;
+
+        return StringComparer.OrdinalIgnoreCase.Compare(PlainName(x), PlainName(y));
+    });
+
     /// <summary>Groups by kind (spending, savers, loan, other), omitting empty groups. Within a group the account's own
-    /// accounts come before joint (2Up) ones, otherwise the order given is kept.</summary>
+    /// accounts come before joint (2Up) ones, otherwise the order given is kept. Savers use <see cref="SaverOrder"/>.</summary>
     public static IReadOnlyList<AccountGroup> Group(IEnumerable<AccountResource> accounts)
     {
         var byKind = accounts.ToLookup(a => a.KindOf());
@@ -35,11 +50,16 @@ public static class AccountGrouping
             .Where(kind => byKind[kind].Any())
             .Select(kind =>
             {
-                var items = byKind[kind].OrderBy(a => a.IsJoint()).ToList();
+                var items = kind == AccountKind.Saver
+                    ? byKind[kind].Order(SaverOrder).ToList()
+                    : byKind[kind].OrderBy(a => a.IsJoint()).ToList();
                 return new AccountGroup(kind, TitleOf(kind), items, items.Sum(a => a.Attributes.Balance.ValueInBaseUnits));
             })
             .ToList();
     }
+
+    private static string PlainName(AccountResource account) =>
+        TextDisplay.SplitLeadingEmoji(account.Attributes.DisplayName).Text;
 
     private static string TitleOf(AccountKind kind) => kind switch
     {

@@ -156,9 +156,11 @@ REST `savers` (spec: "all active Savers", paginated) is called by `GetSaversAsyn
   - `relationships.account`: `data.type`, `data.id`, `links.related`.
 - **Join:** saver `id` ≠ account `id` (6/6). `account.relationships.saver.data.id` == `saver.id` (6/6). `saver.relationships.account.data.id` == the account id (6/6). Join on those links, never on equal ids.
 - Saver `balance` == account `balance` (6/6), so the account balance is the saver balance.
+- Display order: the list is ordered oldest first to newest last (spec). The API has no custom order and does not expose hidden savers, so the mobile app's arrangement can't be matched. The Accounts page orders savers display-only: the account's own before joint (2Up), then balance descending, then name (`AccountGrouping.SaverOrder`).
+- `iconType` is an Up emoji shortcode (sample: `:sunny:`). The account `displayName` already starts with the emoji (sample: `<emoji> <name>`), so the Accounts page splits the emoji off the name (`TextDisplay.SplitLeadingEmoji`) rather than mapping shortcodes. Shortcode→emoji mapping is not in the spec `[unverified]`.
 - Sample flags (counts, no values): goal set on 4/6 (`goalAmount` and `amountToReachGoal` non-null); `goalDate` null on 6/6; `locked`, `roundUpsEnabled` and `autoTransferPaused` false on 6/6; `autoTransferEnabled` true on 1/6.
 - Closed savers: the spec says the list is "active" savers and closed accounts vanish from `/accounts`. The sample had no closed saver to test `[unverified]`.
-- Built (Accounts page, `SaverDisplay`): goal progress and locked / round-up / auto-transfer badges. Goal maths per type, from the spec's field descriptions (`[unverified]` against real data except SAVER):
+- Built (Accounts page, `SaverDisplay`): goal progress, and locked / round-up / auto-transfer flags shown as icons. Goal maths per type, from the spec's field descriptions (`[unverified]` against real data except SAVER):
   - `SAVER`: goal `goalAmount`, remaining `amountToReachGoal`, saved = `balance`.
   - `HOME_DEPOSIT`: goal `depositAmount`, saved `totalSavings` (includes `externalSavings`), remaining `remainingGoalAmount`.
   - `MAYBUY`: goal `price`, remaining `remainingAmount` ("to reach the product price"), so saved = price − remaining.

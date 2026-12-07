@@ -1,3 +1,4 @@
+using MudBlazor;
 using Updog.Core;
 using Updog.Core.Models;
 
@@ -43,13 +44,22 @@ public partial class Accounts
         return text.Length == 0 ? null : text;
     }
 
-    private static int BarPercent(double fraction) => (int)Math.Round(fraction * 100);
+    private static int BarPercent(double fraction) => (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
 
     private static string RailClass(AccountKind kind) => kind switch
     {
-        AccountKind.Spending => "acct-spending",
-        AccountKind.Saver => "acct-saver",
+        AccountKind.Spending => "acct-rail-spending",
+        AccountKind.Saver => "acct-rail-saver",
         _ => "",
+    };
+
+    private static string FlagIcon(SaverFlag flag) => flag switch
+    {
+        SaverFlag.Locked => Icons.Material.Filled.Lock,
+        SaverFlag.RoundUps => Icons.Material.Filled.Savings,
+        SaverFlag.AutoTransferPaused => Icons.Material.Filled.PauseCircle,
+        SaverFlag.AutoTransfer or SaverFlag.DynamicAutoTransfer or SaverFlag.ManualAutoTransfer => Icons.Material.Filled.Sync,
+        _ => Icons.Material.Filled.Info,
     };
 
     // Groups of one repeat their only balance in the header, so only larger groups get a total.

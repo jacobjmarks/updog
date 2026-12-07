@@ -180,8 +180,9 @@ public sealed class SaverDisplayTests
 
         Assert.Equal("Saver", summary.Label);
         Assert.Equal(0.4, summary.Fraction!.Value, 6);
+        Assert.Equal(100_000, summary.GoalCents);
         Assert.Equal([$"{MoneyDisplay.Cents(60_000)} to go", "Goal by 30 Jun 2027"], summary.Details);
-        Assert.Empty(summary.Badges);
+        Assert.Empty(summary.Flags);
     }
 
     [Fact]
@@ -204,11 +205,12 @@ public sealed class SaverDisplayTests
         var summary = SaverDisplay.Summarize(Saver("sav-1", SaverTypes.Saver, 5_000));
 
         Assert.Null(summary.Fraction);
+        Assert.Null(summary.GoalCents);
         Assert.Empty(summary.Details);
     }
 
     [Fact]
-    public void Summarize_FlagsBecomeBadges()
+    public void Summarize_FlagsBecomeFlags()
     {
         var saver = Saver("sav-1", SaverTypes.Saver, 5_000, new SaverInfoObject
         {
@@ -220,11 +222,11 @@ public sealed class SaverDisplayTests
             AutoTransferPaused = true,
         });
 
-        Assert.Equal(["Locked", "Round-ups", "Auto-transfer paused"], SaverDisplay.Summarize(saver).Badges);
+        Assert.Equal([SaverFlag.Locked, SaverFlag.RoundUps, SaverFlag.AutoTransferPaused], SaverDisplay.Summarize(saver).Flags);
     }
 
     [Fact]
-    public void Summarize_Essentials_ShowsStateAndOwnAutoTransferBadges()
+    public void Summarize_Essentials_ShowsStateAndOwnAutoTransferFlags()
     {
         var saver = Saver("sav-1", SaverTypes.Essentials, 5_000, new SaverInfoObject
         {
@@ -243,8 +245,9 @@ public sealed class SaverDisplayTests
         var summary = SaverDisplay.Summarize(saver);
 
         Assert.Equal(["Active", $"{MoneyDisplay.Cents(12_000)} needed for bills"], summary.Details);
-        Assert.Equal(["Dynamic auto-transfer"], summary.Badges);
+        Assert.Equal([SaverFlag.DynamicAutoTransfer], summary.Flags);
     }
+
 
     [Fact]
     public void Summarize_SaveUp_UsesPercentageAndStreak()

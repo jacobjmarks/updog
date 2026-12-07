@@ -107,24 +107,35 @@ code {
 .stat-note { margin-top: .1rem !important; font-size: .8rem; color: var(--updog-muted); }
 .stat-credit { color: var(--updog-credit); }
 
-/* Accounts (Accounts page): a boxed panel per account kind, one rail row per account. */
-.acct-item { --acct-rail: var(--updog-muted); display: flex; align-items: center; gap: 1rem; padding: .85rem 1.1rem; color: inherit; text-decoration: none; border-left: 4px solid var(--acct-rail); border-top: 1px solid var(--updog-line); font-variant-numeric: tabular-nums; }
+/* Accounts (Accounts page): a boxed panel per account kind, one rail row per account. Grid rows: [emoji] name/figures
+   chevron; savers then add a full-width goal bar and a meta line (detail text and flag icons). Spending rows use the
+   same grid with three columns, so they look as they did. */
+.acct-item { --acct-rail: var(--updog-muted); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 1rem; row-gap: .45rem; align-items: center; padding: .85rem 1.1rem; color: inherit; text-decoration: none; border-left: 4px solid var(--acct-rail); border-top: 1px solid var(--updog-line); font-variant-numeric: tabular-nums; }
 .acct-item:first-child { border-top: 0; }
 .acct-item:hover { background: var(--updog-hover); }
 .acct-item:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
-.acct-spending { --acct-rail: var(--mud-palette-primary); }
-.acct-saver { --acct-rail: var(--mud-palette-info); }
-.acct-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.acct-with-icon { --acct-body: 2; grid-template-columns: 2.25rem minmax(0, 1fr) auto auto; column-gap: .75rem; }
+.acct-rail-spending { --acct-rail: var(--mud-palette-primary); }
+.acct-rail-saver { --acct-rail: var(--mud-palette-info); }
+.acct-main { min-width: 0; display: flex; flex-direction: column; }
 .acct-name { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .acct-sub { font-size: .8rem; color: var(--updog-muted); }
 .acct-bal { font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
-.acct-go { flex: none; color: var(--updog-muted); }
-/* Saver line under the name: goal bar (rail colour), muted detail text and small flags, wrapping on narrow screens. */
-.acct-saver { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin-top: .3rem; font-size: .8rem; color: var(--updog-muted); }
-.acct-bar { flex: 0 1 7rem; min-width: 4rem; height: .35rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--updog-line) 55%, transparent); }
-.acct-bar-fill { display: block; height: 100%; background: var(--acct-rail); }
+.acct-figures { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.acct-of { font-size: .75rem; color: var(--updog-muted); white-space: nowrap; }
+.acct-go { color: var(--updog-muted); }
+.acct-emoji { display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; font-size: 1.25rem; line-height: 1; }
+.acct-emoji:not(:empty) { background: color-mix(in srgb, var(--acct-rail) 14%, transparent); }
+.acct-progress { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; }
+.acct-bar { flex: 1; min-width: 0; height: .5rem; border-radius: 999px; overflow: hidden; background: var(--updog-line); }
+.acct-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--acct-rail); }
+.acct-progress-done .acct-bar-fill { background: var(--mud-palette-success); }
+.acct-done { flex: none; color: var(--mud-palette-success); }
+.acct-meta { grid-column: var(--acct-body, 1) / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .75rem; margin-top: -.25rem; font-size: .8rem; color: var(--updog-muted); }
 .acct-detail { min-width: 0; }
-.acct-badge { padding: 0 .45rem; border: 1px solid var(--updog-line); border-radius: 999px; font-size: .7rem; line-height: 1.5; white-space: nowrap; }
+.acct-flags { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
+.acct-flag { display: inline-flex; color: var(--updog-muted); }
+.acct-flag .mud-icon-root { font-size: 1rem; }
 
 /* Ledger: a plain aligned table, the compact-list look for rows that are not transactions. */
 .ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
