@@ -12,7 +12,8 @@ import { resolve } from 'node:path';
 
 const API_BASE = 'https://api.up.com.au/api/v1';
 const API_ORIGIN = new URL(API_BASE).origin;
-const PAGE_SIZE = 100;
+// 1000 is the largest page[size] Up accepts (1001 is a 400), on accounts, savers, tags and transactions.
+const PAGE_SIZE = 1000;
 const MAX_RETRIES = 5;
 const BACKOFF_BASE_MS = 1000;
 

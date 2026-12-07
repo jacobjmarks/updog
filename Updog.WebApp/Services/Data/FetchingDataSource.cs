@@ -53,7 +53,7 @@ public sealed class FetchingDataSource(
     {
         // Fetch only the uncovered gap: [since, current coverage boundary).
         var fetched = await client
-            .GetAllTransactionsAsync(filterSince: since, filterUntil: untilExclusive, ct: ct)
+            .GetAllTransactionsAsync(pageSize: PageSizes.Max, filterSince: since, filterUntil: untilExclusive, ct: ct)
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 
@@ -73,7 +73,7 @@ public sealed class FetchingDataSource(
     {
         // For account-scoped pages we only backfill that account's gap, then merge into shared cache.
         var fetched = await client
-            .GetAllTransactionsByAccountAsync(accountId, filterSince: since, filterUntil: untilExclusive, ct: ct)
+            .GetAllTransactionsByAccountAsync(accountId, pageSize: PageSizes.Max, filterSince: since, filterUntil: untilExclusive, ct: ct)
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 

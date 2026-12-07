@@ -53,7 +53,7 @@ Spending analytics: `accountId`, `rangePreset`, and `groupBy` (breakdown) or `bu
 - Filters: unknown category slug → 404 error; unknown tag → empty success. Category/tag matching is case-sensitive. Date filters need full RFC 3339 with time and offset (date-only `since` → 400).
 - `filterMerchant` and `filterMerchantName` together → error. `EXACT` name match misses non-exact names; use `PARTIAL`.
 - `limit` must be 1–100. Custom spending range: `rangeUntil` before `rangeSince` → error; span max 2 years.
-- Max `pageSize` caps are unverified: 1001 (accounts) and 201 (tags) succeeded on a small data set. Don't rely on the stated maxes.
+- Max `pageSize` on the REST API is 1000 (verified Dec 2026 on accounts, tags, transactions, account transactions, savers; 1001 → 400). The MCP caps (`list_tags` 200, `list_savers` 1000) may differ, so check each tool's own limit before relying on it.
 - Essentials rate set reports `conditions: NOT_VERIFIED`; say conditions are unverified.
 - Rates are public advertised rates only (no loan-specific rates, qualification or forecasts), effective-dated (check `effectiveFrom`). Don't hardcode them.
 - `trust_and_safety` guide response rules: general information, not personal financial advice. Grow/Flow Saver: state `min_bonus_purchases` and whether withdrawals/transfers affect the rate. Home loans: pair each comparison rate with its annual rate, include the comparison-rate disclosure, no repayment estimates. If a rate set is unavailable, report its `reason`; don't fetch the rate URL to bypass it.

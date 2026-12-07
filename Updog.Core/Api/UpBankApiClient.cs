@@ -44,11 +44,11 @@ public sealed class UpBankApiClient : IDisposable
         int? pageSize = null,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
-         CancellationToken ct = default)
+        CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterAccountType != null)
             qs = qs.Add("filter[accountType]", filterAccountType);
         if (filterOwnershipType != null)
@@ -70,7 +70,7 @@ public sealed class UpBankApiClient : IDisposable
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterStatus != null)
             qs = qs.Add("filter[status]", filterStatus);
         if (filterSince.HasValue)
@@ -99,7 +99,7 @@ public sealed class UpBankApiClient : IDisposable
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterStatus != null)
             qs = qs.Add("filter[status]", filterStatus);
         if (filterSince.HasValue)
@@ -142,7 +142,7 @@ public sealed class UpBankApiClient : IDisposable
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
 
         using var response = await _httpClient.GetAsync("api/v1/tags" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -153,6 +153,8 @@ public sealed class UpBankApiClient : IDisposable
     {
         _httpClient?.Dispose();
     }
+
+    private static string ClampPageSize(int pageSize) => Math.Clamp(pageSize, 1, PageSizes.Max).ToString();
 
     private sealed class QueryBuilder(string query = "")
     {
@@ -167,12 +169,13 @@ public static class UpBankApiClientExtensions
 {
     public static IAsyncEnumerable<AccountResource> GetAllAccountsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetAccountsAsync(
-            pageSize: 100,
+            pageSize: pageSize,
             filterAccountType: filterAccountType,
             filterOwnershipType: filterOwnershipType,
             ct: token), ct);
@@ -180,13 +183,15 @@ public static class UpBankApiClientExtensions
 
     public static IAsyncEnumerable<TagResource> GetAllTagsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         CancellationToken ct = default)
     {
-        return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: 100, ct: token), ct);
+        return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: pageSize, ct: token), ct);
     }
 
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         DateTimeOffset? filterSince = null,
         string? filterStatus = null,
         DateTimeOffset? filterUntil = null,
@@ -195,7 +200,7 @@ public static class UpBankApiClientExtensions
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTransactionsAsync(
-            pageSize: 100,
+            pageSize: pageSize,
             filterStatus: filterStatus,
             filterSince: filterSince,
             filterUntil: filterUntil,
@@ -207,6 +212,7 @@ public static class UpBankApiClientExtensions
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsByAccountAsync(
         this UpBankApiClient client,
         string accountId,
+        int pageSize = PageSizes.Default,
         DateTimeOffset? filterSince = null,
         string? filterStatus = null,
         DateTimeOffset? filterUntil = null,
@@ -216,7 +222,7 @@ public static class UpBankApiClientExtensions
     {
         return Exhaust(client, (c, token) => c.GetTransactionsByAccountAsync(
             accountId,
-            pageSize: 100,
+            pageSize: pageSize,
             filterStatus: filterStatus,
             filterSince: filterSince,
             filterUntil: filterUntil,

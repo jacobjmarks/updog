@@ -17,6 +17,16 @@ public static class SaverTypes
     public const string HomeDeposit = "HOME_DEPOSIT";
 }
 
+/// <summary>Values of <c>page[size]</c>.</summary>
+public static class PageSizes
+{
+    /// <summary>Used when a caller doesn't ask for a size. Small, so incremental refreshes stop early.</summary>
+    public const int Default = 100;
+
+    /// <summary>Largest size the API accepts (1001 is a 400).</summary>
+    public const int Max = 1000;
+}
+
 public static class AccountOwnershipTypes
 {
     public const string Individual = "INDIVIDUAL";

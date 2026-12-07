@@ -48,7 +48,7 @@ public sealed class DataSyncService(
     {
         reportStatus("Fetching transactions…");
         var transactionSince = DateTimeOffset.UtcNow.AddMonths(-12);
-        var transactions = await client.GetAllTransactionsAsync(filterSince: transactionSince, ct: ct).ToListAsync(ct);
+        var transactions = await client.GetAllTransactionsAsync(pageSize: PageSizes.Max, filterSince: transactionSince, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await transactionCache.SaveAsync(transactions, ct);
         await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
@@ -94,7 +94,7 @@ public sealed class DataSyncService(
     private async Task RefreshAccountsCategoriesAndTagsAsync(CancellationToken ct)
     {
         reportStatus("Fetching accounts…");
-        var accounts = await client.GetAllAccountsAsync(ct: ct).ToListAsync(ct);
+        var accounts = await client.GetAllAccountsAsync(pageSize: PageSizes.Max, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await accountCache.SaveAsync(accounts, ct);
         cache.Accounts = accounts;
@@ -106,7 +106,7 @@ public sealed class DataSyncService(
         cache.Categories = categories;
 
         reportStatus("Fetching tags…");
-        var tags = await client.GetAllTagsAsync(ct: ct).ToListAsync(ct);
+        var tags = await client.GetAllTagsAsync(pageSize: PageSizes.Max, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await tagCache.SaveAsync(tags, ct);
         cache.Tags = tags;

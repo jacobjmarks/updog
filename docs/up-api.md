@@ -28,9 +28,11 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 - The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. Product rates (`get_product_rates`, `get_product_guide`) exist only in the MCP server, see [up-mcp.md](up-mcp.md).
 
 ## Pagination
-- `GetAll*` extensions request `page[size]=100`.
+- Max `page[size]` is **1000** (Dec 2026 probes: accepted on `accounts`, `tags`, `transactions`, `accounts/{id}/transactions`, `savers`; `1001` → 400 `Invalid Parameter: page[size] must be an integer between 1 and 1000`). The spec states no maximum. `categories` is not paged.
+- Speed: one 1000-row `transactions` page ≈ 5–6 s (≈1.4 MB JSON). The same 1000 rows as 10 × 100 ≈ 7 s. Bigger pages save requests and latency, not bytes.
+- `scripts/fetch-up-data.mjs` requests 1000. The app's `GetAll*` extensions default to `page[size]=100` (`PageSizes.Default`); FullRefresh, accounts/tags refresh and FetchingDataSource backfills pass `PageSizes.Max`. See [Caching](#caching-and-coverage) for which flows use them.
 - First page via the filtered query, then follow `links.next` verbatim (absolute URL) until null. `links.prev` unused.
-- Assumes `links.next` keeps the original filters `[unverified]`. Max page size 100 `[unverified]`.
+- `links.next` keeps `page[size]` and `filter[accountStatus]`: full `ALL` and `CURRENT` listings followed via `next` gave exactly the expected count difference. Other filters `[unverified]`.
 
 ## Resource shapes (`Updog.Core/Models`)
 - `Resource`: `id`, `type`, plus `RawJson` (verbatim JSON captured by `RawJsonCapturingConverter`; used for cache round-trip). Unknown fields go to `ExtensionData`.
@@ -136,9 +138,9 @@ localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>
 
 Flows:
 - **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync`.
-- **FullRefresh**: transactions since now minus 12 months (no `until`), then accounts, categories, tags. Sets global coverage, clears per-account coverage.
-- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch with the stop rules above, then full accounts/categories/tags. Coverage unchanged.
-- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
+- **FullRefresh**: transactions since now minus 12 months (no `until`) at `page[size]=1000`, then accounts, categories, tags. Sets global coverage, clears per-account coverage.
+- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch at `page[size]=100` with the stop rules above (it usually stops on the first page), then full accounts/categories/tags. Coverage unchanged.
+- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]` at `page[size]=1000`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
 - **Logout**: clears all four caches, `api-key`, and both coverage keys.
 - `filter[until]` inclusive vs exclusive is `[unverified]`. Overlap is harmless because merge dedupes by id.
 
