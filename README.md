@@ -1,8 +1,8 @@
 # updog
 
-A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API](https://developer.up.com.au). Blazor WebAssembly + MudBlazor on .NET 10.
+### [jacobjmarks.dev/updog](https://jacobjmarks.dev/updog)
 
-https://jacobjmarks.dev/updog (you'll need an Up personal access token)
+A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API](https://developer.up.com.au). Blazor WebAssembly + MudBlazor on .NET 10.
 
 ![Accounts page](docs/images/accounts-dark-desktop.png)
 
@@ -12,9 +12,7 @@ https://jacobjmarks.dev/updog (you'll need an Up personal access token)
 
 ### See every account at a glance
 
-Spending accounts, Essentials, savers, Maybuys and your home loan are grouped by product, with a combined balance for each group. Savers show goal progress and goal dates, plus small flags for locked, round-up and auto-transfer settings. It works on a phone too.
-
-<img src="docs/images/accounts-dark-mobile.png" alt="Accounts page on a phone" width="260">
+Spending accounts, Essentials, savers, Maybuys and your home loan are grouped by product, with a combined balance for each group. Savers show goal progress and goal dates, plus small flags for locked, round-up and auto-transfer settings.
 
 ### Browse your transactions
 
@@ -24,23 +22,29 @@ A day-by-day list (or a compact one) across all accounts or a single account, wi
 
 ### Understand where the money goes
 
-**Spending** breaks spend into category groups by month, for one account or all your spending accounts, and filters by timeframe, category or tag.
+**Spending** breaks spend into category groups by month, for one account or all your spending accounts, and filters by timeframe, category or tag. **Total balance** shows money in, money out and your balance over time across everything except the home loan.
 
-![Spending insights](docs/images/spending-dark-desktop.png)
-
-**Total balance** shows money in, money out and your balance over time across everything except the home loan.
-
-![Total balance insights](docs/images/total-balance-dark-desktop.png)
-
-**Salary** follows each pay period, tracing your salary through what you spent (by category) to what was left over.
-
-![Salary insights](docs/images/salary-dark-desktop.png)
+<p>
+  <img src="docs/images/spending-dark-desktop.png" alt="Spending insights" width="49%">
+  <img src="docs/images/total-balance-dark-desktop.png" alt="Total balance insights" width="49%">
+</p>
 
 ### Keep an eye on the home loan
 
 Balance, total drawdown, repayments and interest charged, with the balance and interest over time.
 
 ![Home loan](docs/images/home-loan-dark-desktop.png)
+
+### And it fits in your pocket
+
+The layout adapts to a phone, so all of the above works on the go.
+
+<p>
+  <img src="docs/images/accounts-dark-mobile.png" alt="Accounts on a phone" width="24%">
+  <img src="docs/images/transactions-dark-mobile.png" alt="Transactions on a phone" width="24%">
+  <img src="docs/images/total-balance-dark-mobile.png" alt="Total balance on a phone" width="24%">
+  <img src="docs/images/home-loan-dark-mobile.png" alt="Home loan on a phone" width="24%">
+</p>
 
 ## Privacy
 

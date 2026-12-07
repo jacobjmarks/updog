@@ -273,7 +273,7 @@ const SAVERS = [
 ];
 
 const SALARY_CENTS = 365_000;
-const LOAN_REPAYMENT_CENTS = 170_000;
+const LOAN_REPAYMENT_CENTS = 65_000;
 const MONTHS_OF_HISTORY = 30;
 
 function buildShowcase() {
@@ -311,8 +311,8 @@ function buildShowcase() {
     const canSpend = (cents) => w.running(spending) > cents + 20_000;
 
     if (dayStart === firstDay) {
-      w.tx(loan, at(9), -48_000_000, 'Home loan drawdown', { type: 'Drawdown' });
-      w.tx(loan, at(9, 5), -950_000, 'Lenders mortgage insurance', { type: 'Lenders Mortgage Insurance' });
+      w.tx(loan, at(9), -20_000_000, 'Home loan drawdown', { type: 'Drawdown' });
+      w.tx(loan, at(9, 5), -400_000, 'Lenders mortgage insurance', { type: 'Lenders Mortgage Insurance' });
     }
 
     if (isSalaryDay(dayStart)) {
@@ -370,7 +370,7 @@ function buildShowcase() {
     }
 
     // Occasional extras.
-    if (w.chance(0.03)) w.tx(spending, at(12), -w.int(2000, 8000), w.pick(['Alex Morgan', 'Jordan Lee', 'Riley Chen']), { type: 'Pay Anyone' });
+    if (w.chance(0.03)) w.tx(spending, at(12), -w.int(2000, 8000), w.pick(['Alex Morgan', 'Jordan Lee', 'Riley Chen']), { type: 'Pay Anyone', cat: 'restaurants-and-cafes' });
     if (w.chance(0.02)) w.tx(spending, at(15), w.int(1500, 7500), w.pick(['Jordan Lee', 'Riley Chen']), { type: 'Osko Payment Received' });
     if (w.chance(0.015)) w.tx(spending, at(14), w.int(1500, 9000), w.pick(['Threadworks', 'Gadget Hub']), { type: 'Refund', cat: 'clothing-and-accessories', card: true });
 

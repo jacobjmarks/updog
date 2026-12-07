@@ -9,7 +9,7 @@
 //   --dataset    showcase | gallery             showcase
 //   --theme      dark | light | both            both
 //   --viewport   desktop | mobile | both        desktop
-//   --pages      comma list, or "all"           all   (accounts,transactions,spending,total-balance,salary,home-loan)
+//   --pages      comma list, or "all"           all   (accounts,transactions,spending,total-balance,home-loan; salary only by name)
 //   --out        output directory               demo-out/<dataset>
 //   --scale      device scale factor            1 (desktop), 2 (mobile)
 //   --full-page  capture the whole page, not just the viewport
@@ -72,7 +72,8 @@ const choose = (value, all, label) => {
 
 const themes = choose(args.theme, ['dark', 'light'], 'theme');
 const viewports = choose(args.viewport, Object.keys(VIEWPORTS), 'viewport');
-const pages = choose(args.pages, Object.keys(PAGES), 'page');
+// Salary is left out of the default set until its Sankey chart is reliable; ask for it with --pages salary.
+const pages = args.pages === 'all' ? Object.keys(PAGES).filter((p) => p !== 'salary') : choose(args.pages, Object.keys(PAGES), 'page');
 const outDir = args.out ?? join('demo-out', args.dataset);
 const origin = new URL(args.url).origin;
 const clip = args.clip ? Object.fromEntries(['x', 'y', 'width', 'height'].map((k, i) => [k, Number(args.clip.split(',')[i])])) : undefined;
