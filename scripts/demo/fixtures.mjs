@@ -186,7 +186,7 @@ class World {
         createdAt: localIso(at),
         transactionType: held ? null : type,
         note: null,
-        performingCustomer: { displayName: who ?? 'Sam' },
+        performingCustomer: { displayName: who ?? '$sam' },
         deepLinkURL: `up://transaction/${id}`,
       },
       relationships: {
@@ -322,7 +322,7 @@ function buildShowcase() {
         if (s.perFortnight) w.transfer(spending, s.account, at(9, 30), s.perFortnight * 100, `Auto Transfer to ${s.name}`, 'Auto Transfer from Spending', 'Scheduled Transfer');
       // The partner chips in to the joint account at the same time.
       w.transfer(spending, twoUp, at(9, 45), 40_000, 'Transfer to 2Up Spending', 'Transfer from Spending');
-      w.tx(twoUp, at(10), 40_000, 'Transfer from $taylor', { type: 'Transfer', who: 'Taylor' });
+      w.tx(twoUp, at(10), 40_000, 'Transfer from $taylor', { type: 'Transfer', who: '$taylor' });
       // The last six fortnights fund the laptop Maybuy.
       if (dayStart > now - 6 * 14 * DAY) w.transfer(spending, laptop.account, at(10, 15), 10_995, 'Transfer to New Laptop', 'Transfer from Spending', 'Scheduled Transfer');
     }
@@ -366,7 +366,7 @@ function buildShowcase() {
       const cents = w.int(m.min, m.max);
       const when = at(w.int(8, 20), w.int(0, 59));
       if (!past(when) || w.running(twoUp) < cents + 5000) continue;
-      w.tx(twoUp, when, -cents, m.name, { cat: m.cat, card: true, who: w.chance(0.5) ? 'Sam' : 'Taylor' });
+      w.tx(twoUp, when, -cents, m.name, { cat: m.cat, card: true, who: w.chance(0.5) ? '$sam' : '$taylor' });
     }
 
     // Occasional extras.
