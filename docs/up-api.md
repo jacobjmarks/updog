@@ -18,7 +18,7 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 | `GetCategoriesAsync` | `categories` | no (`{ data: [] }`) | `filter[parent]` |
 | `GetTagsAsync` | `tags` | yes | none |
 
-- App callers pass only `since`/`until` for transactions; status/category/tag filters are unused by callers found in code. `filter[accountStatus]` defaults to `ALL`; see [Saver lifecycles](#saver-lifecycles).
+- App callers pass `since`/`until` for transactions and `filter[accountStatus]=CURRENT` on every data-loading call (the Transactions page too); status/category/tag filters are unused by callers found in code. `filter[accountStatus]` defaults to `ALL`; see [Saver lifecycles](#saver-lifecycles).
 - Dates are sent as ISO-8601 (`DateTimeOffset.ToString("o")`).
 
 Spec endpoints the client does **not** call yet (documented below):
@@ -139,7 +139,7 @@ Verified on a real export from `scripts/fetch-up-data.mjs` (9 accounts: 1 indivi
 4. Bucketing by day/month? Use local time consistently.
 5. Matching transactions? Use `id`; content is not unique.
 6. Never assume the partner's account, closed savers or `cashback` data are present.
-7. Saver history? Account `createdAt` and transactions can predate the current saver. Choose `ALL` or `CURRENT` on purpose.
+7. Saver history? Account `createdAt` and transactions can predate the current saver. The app sends `filter[accountStatus]=CURRENT` everywhere; only the Debug viewers show `ALL`.
 
 ## Savers
 REST `savers` and `savers/{id}` (spec: "all active Savers", paginated). Dec 2026 sample: 6 savers, all `SAVER` type, all `JOINT`.
@@ -169,7 +169,7 @@ An account can outlive a saver. A saver's account keeps its id; a later saver on
   - `/transactions`: `ALL` 12,120, `CURRENT` 11,955. The 165 difference equals the sum of the per-saver differences.
   - `/accounts/{id}/transactions`: same rule, per account.
   - Spending endpoints: totals change for savers with history (2-year window: 254 → 215 and 114 → 88 transactions on two savers). No change for transactional or home loan accounts.
-- Balances need `ALL`. The account balance is the sum over the full history (the invariant in "Round-ups"), so the app's caches stay `ALL`. Use `CURRENT` only for views that should ignore earlier lifecycles.
+- Verified live (Dec 2026, every account, single-user sample): balance == Σ `BalanceChangeCents` holds under both `ALL` and `CURRENT`; the previous-lifecycle transactions net to exactly 0 on each saver that has them (4 of 9 accounts differ in `createdAt`, 3 have previous-lifecycle transactions: types seen `Transfer`, `Interest`, `Scheduled Transfer`, `Pay Anyone`; none `HELD`). The app uses `CURRENT` everywhere, so another saver's history never appears; `ALL` is only for raw/debug views.
 
 ## Spending endpoints (not used by the app)
 `GET accounts/{accountId}/spending_timeseries` and `GET accounts/{accountId}/spending_breakdown`. Probed Dec 2026. The summary below is enough to use them.
@@ -202,13 +202,16 @@ localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>
 - `transactions-cache`, `accounts-cache`, `categories-cache`, `tags-cache`: gzip + base64 JSON array (`ResourceCacheService<T>`), writing `RawJson` verbatim. Timestamp in `<key>-cache-updated-at`.
 - `transactions-coverage-from`: oldest date the global transaction cache covers.
 - `transactions-coverage-by-account`: map of accountId → oldest covered date.
+- `cache-account-status`: the `filter[accountStatus]` the caches were fetched with (value `CURRENT`). Written by FullRefresh. Absent or any other value (e.g. caches from before the switch to `CURRENT`) → caches are ignored.
 
 Flows:
-- **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync`.
-- **FullRefresh**: transactions since now minus 12 months (no `until`) at `page[size]=1000`, then accounts, categories, tags. Sets global coverage, clears per-account coverage.
-- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch at `page[size]=100` with the stop rules above (it usually stops on the first page), then full accounts/categories/tags. Coverage unchanged.
-- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]` at `page[size]=1000`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
-- **Logout**: clears all four caches, `api-key`, and both coverage keys.
+- **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` returns false (leaving caches untouched) unless `cache-account-status` is `CURRENT`; it then loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync` once.
+- **FullRefresh**: transactions since now minus 12 months (no `until`) at `page[size]=1000` with `filter[accountStatus]=CURRENT`, then accounts (`CURRENT`), categories, tags. Sets global coverage, clears per-account coverage, writes `cache-account-status`.
+- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch at `page[size]=100` (`CURRENT`) with the stop rules above (it usually stops on the first page), then full accounts (`CURRENT`)/categories/tags. Coverage unchanged.
+- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]` at `page[size]=1000` with `filter[accountStatus]=CURRENT`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
+- **Transactions page**: first page (and account-filtered first page) sent with `filter[accountStatus]=CURRENT`; "load more" follows `links.next`, which keeps the filter.
+- **Debug viewers** (`Pages/Debug/*`): raw API output, left on the API default (`ALL`); they don't read the app caches.
+- **Logout**: clears all four caches, `api-key`, both coverage keys and `cache-account-status`.
 - `filter[until]` inclusive vs exclusive is `[unverified]`. Overlap is harmless because merge dedupes by id.
 
 ## CORS / WASM notes

@@ -75,12 +75,14 @@ public partial class Transactions
                 page = await up.GetTransactionsByAccountAsync(
                     FilterByAccountId,
                     pageSize: _resultsPerPage,
+                    filterAccountStatus: AccountStatuses.Current,
                     ct: ct);
             }
             else
             {
                 page = await up.GetTransactionsAsync(
                     pageSize: _resultsPerPage,
+                    filterAccountStatus: AccountStatuses.Current,
                     ct: ct);
             }
 

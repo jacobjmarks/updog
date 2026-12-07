@@ -21,6 +21,10 @@ public sealed class DataSyncService(
     /// <summary>Populates the cache from local storage; returns false (leaving it untouched) if any resource is missing.</summary>
     public async Task<bool> TryLoadFromCacheAsync()
     {
+        var cacheAccountStatus = await localStorage.GetItemAsync<string>(StorageKeys.CacheAccountStatus);
+        if (cacheAccountStatus != AccountStatuses.Current)
+            return false;
+
         var accountsTask = accountCache.TryGetCachedAsync();
         var transactionsTask = transactionCache.TryGetCachedAsync();
         var categoriesTask = categoryCache.TryGetCachedAsync();
@@ -48,7 +52,7 @@ public sealed class DataSyncService(
     {
         reportStatus("Fetching transactions…");
         var transactionSince = DateTimeOffset.UtcNow.AddMonths(-12);
-        var transactions = await client.GetAllTransactionsAsync(pageSize: PageSizes.Max, filterSince: transactionSince, ct: ct).ToListAsync(ct);
+        var transactions = await client.GetAllTransactionsAsync(pageSize: PageSizes.Max, filterSince: transactionSince, filterAccountStatus: AccountStatuses.Current, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await transactionCache.SaveAsync(transactions, ct);
         await localStorage.SetItemAsync(StorageKeys.TransactionsCoverageFrom, transactionSince);
@@ -57,6 +61,7 @@ public sealed class DataSyncService(
         cache.TransactionCoverageFrom = transactionSince;
 
         await RefreshAccountsCategoriesAndTagsAsync(ct);
+        await localStorage.SetItemAsync(StorageKeys.CacheAccountStatus, AccountStatuses.Current);
 
         cache.IsLoaded = true;
     }
@@ -76,7 +81,7 @@ public sealed class DataSyncService(
         var oldestHeld = TransactionMerge.OldestHeldCreatedAt(existing);
 
         var fetched = new List<TransactionResource>();
-        await foreach (var t in client.GetAllTransactionsAsync(ct: ct).WithCancellation(ct))
+        await foreach (var t in client.GetAllTransactionsAsync(filterAccountStatus: AccountStatuses.Current, ct: ct).WithCancellation(ct))
         {
             fetched.Add(t);
             if (TransactionMerge.ShouldStopPaging(t, existingIds, oldestHeld))
@@ -94,7 +99,7 @@ public sealed class DataSyncService(
     private async Task RefreshAccountsCategoriesAndTagsAsync(CancellationToken ct)
     {
         reportStatus("Fetching accounts…");
-        var accounts = await client.GetAllAccountsAsync(pageSize: PageSizes.Max, ct: ct).ToListAsync(ct);
+        var accounts = await client.GetAllAccountsAsync(pageSize: PageSizes.Max, filterAccountStatus: AccountStatuses.Current, ct: ct).ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
         await accountCache.SaveAsync(accounts, ct);
         cache.Accounts = accounts;

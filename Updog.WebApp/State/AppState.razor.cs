@@ -92,6 +92,7 @@ public sealed partial class AppState : IDisposable
         DataIsLoaded = false;
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageFrom);
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
+        await LocalStorageService.RemoveItemAsync(StorageKeys.CacheAccountStatus);
         _cachedSource = new();
         DataSource = _cachedSource;
         StateHasChanged();
@@ -139,7 +140,7 @@ public sealed partial class AppState : IDisposable
         if (DataIsLoaded)
             HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
         else
-            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, ct: ct)).Data.FirstOrDefault()?.Id;
+            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, filterAccountStatus: AccountStatuses.Current, ct: ct)).Data.FirstOrDefault()?.Id;
 
         StateHasChanged();
     }

@@ -50,7 +50,8 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
 
 1. `AppState` validates the API key (`PingAsync`), then loads accounts/transactions/categories/tags from caches or via `FullRefreshAsync`/`PartialRefreshAsync`; `AppState` delegates these to `DataSyncService` (created per login) and then updates `DataIsLoaded`/`HomeLoanAccountId`.
 2. Pages inherit `AuthenticatedPageBase`, override `OnAuthenticatedInitializedAsync(CancellationToken ct)`, and use `DisposalToken` for cancellation.
-3. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
+3. App data requests send `filter[accountStatus]=CURRENT` (other savers' history on a reused account is excluded; see docs/up-api.md "Saver lifecycles"). Caches are only used when the `cache-account-status` marker is `CURRENT`.
+4. Read data via `AppState.DataSource` (`IUpBankDataSource`); do not call `AppState.UpBankApiClient` from pages. Exceptions (each commented in code): `Pages/Transactions/Transactions` (server-side paging via API page links) and `Pages/Debug/*` (raw viewers with `forceRefresh`). Use `AppState.HomeLoanAccountId` (null = no home loan) rather than re-fetching accounts; use `AccountResourceExtensions.FindHomeLoanAccountId` when you already hold accounts.
 
 ## Conventions
 
