@@ -200,7 +200,7 @@ public static class SaverDisplay
         if (essentials.State is not null)
             details.Add(EssentialsStateText(essentials.State));
 
-        if (essentials.MinimumSavingsAmount is { } minimum)
+        if (essentials.MinimumSavingsAmount is { ValueInBaseUnits: > 0 } minimum)
             details.Add($"{MoneyDisplay.Cents(minimum.ValueInBaseUnits)} needed for bills");
 
         if (essentials.DynamicAutoTransfersEnabled == true)

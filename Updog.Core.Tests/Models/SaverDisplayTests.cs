@@ -261,6 +261,19 @@ public sealed class SaverDisplayTests
         Assert.Equal([SaverFlag.DynamicAutoTransfer], summary.Flags);
     }
 
+    [Fact]
+    public void Summarize_EssentialsWithZeroMinimum_OmitsNeededForBills()
+    {
+        var saver = Saver("sav-1", SaverTypes.Essentials, 0);
+        saver.Attributes.EssentialsInfo = new EssentialsInfoObject
+        {
+            State = EssentialsSaverStates.Activating,
+            MinimumSavingsAmount = Money(0),
+        };
+
+        Assert.Equal(["Activating"], SaverDisplay.Summarize(saver).Details);
+    }
+
 
     [Fact]
     public void Summarize_SaveUp_UsesPercentageAndStreak()
