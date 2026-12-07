@@ -44,6 +44,7 @@ public sealed class UpBankApiClient : IDisposable
         int? pageSize = null,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
@@ -53,6 +54,8 @@ public sealed class UpBankApiClient : IDisposable
             qs = qs.Add("filter[accountType]", filterAccountType);
         if (filterOwnershipType != null)
             qs = qs.Add("filter[ownershipType]", filterOwnershipType);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync("api/v1/accounts" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -66,6 +69,7 @@ public sealed class UpBankApiClient : IDisposable
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
@@ -81,6 +85,8 @@ public sealed class UpBankApiClient : IDisposable
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
             qs = qs.Add("filter[tag]", filterTag);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync("api/v1/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -95,6 +101,7 @@ public sealed class UpBankApiClient : IDisposable
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
@@ -110,6 +117,8 @@ public sealed class UpBankApiClient : IDisposable
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
             qs = qs.Add("filter[tag]", filterTag);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync($"api/v1/accounts/{accountId}/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -172,12 +181,14 @@ public static class UpBankApiClientExtensions
         int pageSize = PageSizes.Default,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetAccountsAsync(
             pageSize: pageSize,
             filterAccountType: filterAccountType,
             filterOwnershipType: filterOwnershipType,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 
@@ -197,6 +208,7 @@ public static class UpBankApiClientExtensions
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTransactionsAsync(
@@ -206,6 +218,7 @@ public static class UpBankApiClientExtensions
             filterUntil: filterUntil,
             filterCategory: filterCategory,
             filterTag: filterTag,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 
@@ -218,6 +231,7 @@ public static class UpBankApiClientExtensions
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTransactionsByAccountAsync(
@@ -228,6 +242,7 @@ public static class UpBankApiClientExtensions
             filterUntil: filterUntil,
             filterCategory: filterCategory,
             filterTag: filterTag,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 

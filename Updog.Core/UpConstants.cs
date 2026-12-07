@@ -17,6 +17,15 @@ public static class SaverTypes
     public const string HomeDeposit = "HOME_DEPOSIT";
 }
 
+/// <summary>Values of the <c>filter[accountStatus]</c> query parameter.</summary>
+public static class AccountStatuses
+{
+    /// <summary>Every lifecycle of a saver account (the API default).</summary>
+    public const string All = "ALL";
+    /// <summary>Only the saver's current lifecycle.</summary>
+    public const string Current = "CURRENT";
+}
+
 /// <summary>Values of <c>page[size]</c>.</summary>
 public static class PageSizes
 {
