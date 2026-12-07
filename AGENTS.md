@@ -20,6 +20,7 @@ dotnet test
 dotnet run --project Updog.WebApp      # http://localhost:5186
 dotnet publish Updog.WebApp -o out
 node scripts/fetch-up-data.mjs   # export all Up data to up-data/ (git-ignored)
+node --test "scripts/demo/*.test.mjs"   # tests for the synthetic demo data (capture.mjs also needs `npm install` in scripts/demo once)
 ```
 
 CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `dotnet test` → publish → rewrite `<base href>` in `out/wwwroot/index.html` → deploy (only on `main`). The site is served under a sub-path, so never hardcode absolute URLs/paths (use relative ones).
@@ -45,6 +46,7 @@ CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `
   - `Services/ClipboardService.cs` — clipboard access.
   - `wwwroot/` — static assets, `index.html`, `404.html` (GitHub Pages SPA fallback).
 - `scripts/` — standalone Node utilities, not part of the web app. `fetch-up-data.mjs` exports all accounts/savers/transactions/categories/tags (every page) as JSON plus quicktype schemas; `generate-emoji-shortcodes.mjs` regenerates `Updog.Core/Models/emoji-shortcodes.txt`.
+  - `scripts/demo/` — synthetic data and screenshots; never ships and never touches real data. `fixtures.mjs` generates invented JSON:API payloads (datasets `showcase`, a tidy user for README images, and `gallery`, showcase plus every account kind/state the Accounts page supports; the tests check it still covers every value in `UpConstants.cs`), `mockApi.mjs` answers Up API requests from them (paging, filters), and `capture.mjs` drives the **unmodified** app in Edge via Playwright, intercepting `api.up.com.au` and aborting any other host. Use it to eyeball UI cases real data lacks: run the app (`dotnet run --project Updog.WebApp --no-launch-profile --urls http://localhost:5186`), then `node scripts/demo/capture.mjs --dataset gallery --pages accounts --full-page` (writes git-ignored `demo-out/`). README images: `--dataset showcase --theme dark --viewport desktop --height 960 --out docs/images`, plus `--viewport mobile --pages accounts`. Keep all data invented: no real names, amounts or ids.
 
 ## Data flow
 
