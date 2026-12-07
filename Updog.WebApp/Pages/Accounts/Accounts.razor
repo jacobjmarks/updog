@@ -33,12 +33,32 @@
                     <ChildContent>
                         @foreach (var account in group.Accounts)
                         {
+                            var summary = _saverSummaries.GetValueOrDefault(account.Id);
                             <a class="acct-item @RailClass(group.Kind)" href="@($"transactions?account={account.Id}")">
                                 <span class="acct-main">
                                     <span class="acct-name">@account.Attributes.DisplayName</span>
-                                    @if (account.IsJoint())
+                                    @if (Subtitle(account) is { } subtitle)
                                     {
-                                        <span class="acct-sub">2Up</span>
+                                        <span class="acct-sub">@subtitle</span>
+                                    }
+                                    @if (summary is not null)
+                                    {
+                                        <span class="acct-saver">
+                                            @if (summary.Fraction is { } fraction)
+                                            {
+                                                <span class="acct-bar" aria-hidden="true">
+                                                    <span class="acct-bar-fill" style="width: @BarPercent(fraction)%"></span>
+                                                </span>
+                                            }
+                                            @if (summary.Details.Count > 0)
+                                            {
+                                                <span class="acct-detail">@string.Join(" · ", summary.Details)</span>
+                                            }
+                                            @foreach (var badge in summary.Badges)
+                                            {
+                                                <span class="acct-badge">@badge</span>
+                                            }
+                                        </span>
                                     }
                                 </span>
                                 <span class="acct-bal">@account.Attributes.Balance.ToDisplayString()</span>
