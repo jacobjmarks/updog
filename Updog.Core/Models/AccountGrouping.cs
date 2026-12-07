@@ -36,7 +36,7 @@ public static class AccountGrouping
             .Select(kind =>
             {
                 var items = byKind[kind].OrderBy(a => a.IsJoint()).ToList();
-                return new AccountGroup(kind, TitleOf(kind), items, items.Sum(a => (long)a.Attributes.Balance.ValueInBaseUnits));
+                return new AccountGroup(kind, TitleOf(kind), items, items.Sum(a => a.Attributes.Balance.ValueInBaseUnits));
             })
             .ToList();
     }

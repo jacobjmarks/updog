@@ -9,7 +9,7 @@ public static class TotalBalanceInsightsCalculator
     public static long CurrentTotalCents(IEnumerable<AccountResource> accounts, string? homeLoanAccountId) =>
         accounts
             .Where(a => a.Id != homeLoanAccountId)
-            .Sum(a => (long)a.Attributes.Balance.ValueInBaseUnits);
+            .Sum(a => a.Attributes.Balance.ValueInBaseUnits);
 
     /// <summary>
     /// Computes the In/Out totals and balance series for the window [since, until] (days in local time).
@@ -52,10 +52,10 @@ public static class TotalBalanceInsightsCalculator
     {
         var inCents = transactions
             .Where(t => t.Attributes.Amount.ValueInBaseUnits > 0)
-            .Sum(t => (long)t.Attributes.Amount.ValueInBaseUnits);
+            .Sum(t => t.Attributes.Amount.ValueInBaseUnits);
         var outCents = transactions
             .Where(t => t.Attributes.Amount.ValueInBaseUnits < 0)
-            .Sum(t => (long)Math.Abs(t.Attributes.Amount.ValueInBaseUnits));
+            .Sum(t => Math.Abs(t.Attributes.Amount.ValueInBaseUnits));
 
         var inCount = transactions.Count(t => t.Attributes.Amount.ValueInBaseUnits > 0);
         var outCount = transactions.Count(t => t.Attributes.Amount.ValueInBaseUnits < 0);

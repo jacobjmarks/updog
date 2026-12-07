@@ -72,6 +72,39 @@ public sealed class RawJsonCapturingConverterTests
     }
 
     [Fact]
+    public void Deserialize_CapturesSaverRelationshipSubtypeAndDeepLink()
+    {
+        const string saverAccount = """
+            {
+              "type": "accounts",
+              "id": "acc-saver",
+              "attributes": {
+                "displayName": "Holiday",
+                "accountType": "SAVER",
+                "ownershipType": "INDIVIDUAL",
+                "accountSubtype": "SAVE_UP_1000",
+                "balance": { "currencyCode": "AUD", "value": "10.00", "valueInBaseUnits": 1000 },
+                "createdAt": "2024-03-01T10:00:00+11:00"
+              },
+              "relationships": {
+                "saver": { "data": { "type": "savers", "id": "saver-1" }, "links": { "related": "x" } },
+                "transactions": { "links": { "related": "y" } }
+              }
+            }
+            """;
+        const string deepLink = "up://transaction/abc123";
+        var transaction = GroceriesTransaction.Replace(
+            "\"status\": \"SETTLED\",", $"\"status\": \"SETTLED\", \"deepLinkURL\": \"{deepLink}\",");
+
+        var account = JsonSerializer.Deserialize<AccountResource>(saverAccount, UpBankApiClient.JsonOptions)!;
+        var txn = JsonSerializer.Deserialize<TransactionResource>(transaction, UpBankApiClient.JsonOptions)!;
+
+        Assert.Equal(SaverTypes.SaveUp1000, account.Attributes.AccountSubtype);
+        Assert.Equal("saver-1", account.Relationships?.Saver?.Data?.Id);
+        Assert.Equal(deepLink, txn.Attributes.DeepLinkUrl);
+    }
+
+    [Fact]
     public void Deserialize_PagedData_CapturesRawJsonPerElement()
     {
         var json = """{"data":[""" + GroceriesTransaction + "," + SalaryTransaction + """],"links":{"prev":null,"next":null}}""";

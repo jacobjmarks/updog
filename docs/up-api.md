@@ -22,10 +22,10 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 - Dates are sent as ISO-8601 (`DateTimeOffset.ToString("o")`).
 
 ## OpenAPI specification
-- [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 17 paths: accounts, attachments, categories, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
-- Snapshot: upstream commit `7fc11add01b5ccd154533d59684b79103e14ef8b` (2024-08-06, the latest change to the file when copied).
+- [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 21 paths: accounts, attachments, categories, savers, spending, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
+- Snapshot: upstream commit `a70ca98cb05474d249bb7f235228c07b8c4dce17` (2026-12-06, the latest change to the file when copied). The previous snapshot was `7fc11add` (2024-08-06, 17 paths).
 - Don't hand-edit it. Refresh with `curl.exe -sL -o docs/up-openapi.json https://raw.githubusercontent.com/up-banking/api/master/v1/openapi.json` and update the commit above.
-- The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. It has no endpoints for Savers, spending analytics or product rates (those exist only in the MCP server, see [up-mcp.md](up-mcp.md)).
+- The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. Product rates (`get_product_rates`, `get_product_guide`) exist only in the MCP server, see [up-mcp.md](up-mcp.md).
 
 ## Pagination
 - `GetAll*` extensions request `page[size]=100`.
@@ -34,12 +34,13 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 
 ## Resource shapes (`Updog.Core/Models`)
 - `Resource`: `id`, `type`, plus `RawJson` (verbatim JSON captured by `RawJsonCapturingConverter`; used for cache round-trip). Unknown fields go to `ExtensionData`.
-- `AccountResource.Attributes`: `displayName`, `accountType` (`TRANSACTIONAL`|`SAVER`|`HOME_LOAN`), `ownershipType` (`INDIVIDUAL`|`JOINT`), `balance`, `createdAt`.
-- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `roundUp`, `createdAt`, `settledAt`, `transactionType` (nullable), `note`, `isCategorizable`, `performingCustomer`. Also sent but only kept in `ExtensionData`: `holdInfo`, `cashback`, `deepLinkURL`.
+- `AccountResource.Attributes`: `displayName`, `accountType` (`TRANSACTIONAL`|`SAVER`|`HOME_LOAN`), `accountSubtype` (nullable; `SAVER` on every saver account, `null` on the others; spec enum `SAVER`|`MAYBUY`|`SAVE_UP_1000`|`ESSENTIALS`|`HOME_DEPOSIT`), `ownershipType` (`INDIVIDUAL`|`JOINT`), `balance`, `createdAt` (the first-open date under the default `ALL`, see [Saver lifecycles](#saver-lifecycles)).
+- `AccountResource.Relationships`: `transactions`, and `saver` (saver accounts only; `data.id` is the saver's id, see [Savers](#savers)).
+- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `roundUp`, `createdAt`, `settledAt`, `transactionType` (nullable), `note`, `isCategorizable`, `performingCustomer`. Also sent: `holdInfo`, `cashback`, and `deepLinkURL` (in the spec; `up://transaction/<opaque>` on every sampled transaction. It is an app-only scheme, so it opens the Up phone app and has no https fallback).
 - `TransactionResource.Relationships`: `account`, `transferAccount`, `category`, `parentCategory`, `tags` (list; tag `id` is the label). `attachment` is sent but only kept in `ExtensionData`.
 - `CategoryResource`: `attributes.name`, `relationships.parent`.
 - `TagResource`: `id` is the label and unique key.
-- `MoneyObject`: `currencyCode`, `value` (decimal string), `valueInBaseUnits` (int, cents for AUD). Do arithmetic on base units, never `double`. Display via `ToDisplayString()`.
+- `MoneyObject`: `currencyCode`, `value` (decimal string), `valueInBaseUnits` (`int64` in the spec; cents for AUD, so use `long`). Do arithmetic on base units, never `double`. Display via `ToDisplayString()`.
 - Timestamps are `DateTimeOffset`. In-memory date filtering uses `createdAt`, not `settledAt`.
 - Round-ups: `attributes.roundUp.amount` is a negative `MoneyObject` taken from the balance on top of the purchase `amount`, **without a transaction of its own**. Use `TransactionResourceExtensions.BalanceChangeCents` for anything that must reconcile to a balance. See "Real-world behaviour".
 

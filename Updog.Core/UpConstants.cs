@@ -7,6 +7,16 @@ public static class AccountTypes
     public const string HomeLoan = "HOME_LOAN";
 }
 
+/// <summary>Values of <c>accountSubtype</c> on saver accounts.</summary>
+public static class SaverTypes
+{
+    public const string Saver = "SAVER";
+    public const string MaybeBuy = "MAYBUY";
+    public const string SaveUp1000 = "SAVE_UP_1000";
+    public const string Essentials = "ESSENTIALS";
+    public const string HomeDeposit = "HOME_DEPOSIT";
+}
+
 public static class AccountOwnershipTypes
 {
     public const string Individual = "INDIVIDUAL";
