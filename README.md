@@ -1,10 +1,8 @@
-# updog
+<a href="https://jacobjmarks.dev/updog"><img src="docs/images/banner.png" alt="updog: a personal-finance viewer for Up Bank"></a>
 
-### [jacobjmarks.dev/updog](https://jacobjmarks.dev/updog)
+**[jacobjmarks.dev/updog](https://jacobjmarks.dev/updog)**
 
 A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API](https://developer.up.com.au). Blazor WebAssembly + MudBlazor on .NET 10.
-
-![Accounts page](docs/images/accounts-dark-desktop.png)
 
 <sub>Every screenshot here uses invented demo data, not a real account.</sub>
 
@@ -13,6 +11,8 @@ A personal-finance viewer for [Up Bank](https://up.com.au), built on the [Up API
 ### See every account at a glance
 
 Spending accounts, Essentials, savers, Maybuys and your home loan are grouped by product, with a combined balance for each group. Savers show goal progress and goal dates, plus small flags for locked, round-up and auto-transfer settings.
+
+![Accounts page](docs/images/accounts-dark-desktop.png)
 
 ### Browse your transactions
 
