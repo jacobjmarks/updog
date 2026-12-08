@@ -23,7 +23,7 @@ node scripts/fetch-up-data.mjs   # export all Up data to up-data/ (git-ignored)
 node --test "scripts/demo/*.test.mjs"   # tests for the synthetic demo data (capture.mjs also needs `npm install` in scripts/demo once)
 ```
 
-CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `dotnet test` → publish → rewrite `<base href>` in `out/wwwroot/index.html` → deploy (only on `main`). The site is served under a sub-path, so never hardcode absolute URLs/paths (use relative ones).
+CI/deploy: `.github/workflows/build-test-deploy.yml` — restore → build → `dotnet test` → publish → rewrite `<base href>` in `out/wwwroot/index.html` → fill the `__SITE_URL__` og:image placeholder (absolute, from `configure-pages`) and copy `docs/images/social-preview.png` into `out/wwwroot` → deploy (only on `main`). The site is served under a sub-path, so never hardcode absolute URLs/paths (use relative ones); `og:image` is the one exception because scrapers need an absolute URL, so it stays a placeholder in source.
 
 ## Project map
 

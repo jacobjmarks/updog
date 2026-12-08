@@ -37,6 +37,12 @@ jobs:
       run: sed -i 's|<base href="/" />|<base href='"$SITE_BASE_PATH"' />|g' out/wwwroot/index.html
       env:
         SITE_BASE_PATH: ${{ format('{0}/', steps.pages.outputs.base_path) }}
+    - name: Set Social Preview
+      run: |
+        sed -i "s|__SITE_URL__|$SITE_URL|g" out/wwwroot/index.html
+        cp docs/images/social-preview.png out/wwwroot/
+      env:
+        SITE_URL: ${{ steps.pages.outputs.base_url }}
     - name: Upload Pages Artifact
       uses: actions/upload-pages-artifact@v5.0.0
       with:
