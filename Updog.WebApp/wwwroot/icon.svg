@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#1f1f28"/>
-  <g transform="translate(-16 -4)">
-    <path d="M150 150V290A80 80 0 0 0 310 290M310 150V370" fill="none" stroke="#e6e6ee" stroke-width="64" stroke-linecap="round"/>
-    <circle cx="390" cy="362" r="36" fill="#ff7a64"/>
+  <!-- "u." outlines from Segoe UI Bold, the face used for the wordmark in the README banner (scripts/demo/social.mjs). -->
+  <g transform="translate(59.9 370.7) scale(0.2228 -0.2228)">
+    <path d="M1106 0H791V156H786Q669 -25 473 -25Q117 -25 117 406V1024H432V434Q432 217 604 217Q689 217 740 276.5Q791 336 791 438V1024H1106Z" fill="#e6e6ee"/>
+    <path transform="translate(1180 0)" d="M274 -25Q196 -25 144 23Q92 71 92 141Q92 213 145.5 259Q199 305 279 305Q360 305 411.5 258.5Q463 212 463 141Q463 68 410.5 21.5Q358 -25 274 -25Z" fill="#ff7a64"/>
   </g>
 </svg>
