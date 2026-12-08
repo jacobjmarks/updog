@@ -38,6 +38,8 @@ const html = (l) => `<!doctype html>
   .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: ${l.copyWidth}px; display: flex; flex-direction: column; justify-content: center; }
   h1 { font-size: ${l.h1}px; font-weight: 700; letter-spacing: -3px; line-height: 1; }
   h1 span { color: #ff7a64; }
+  .pill { align-self: flex-start; margin-bottom: 18px; padding: 5px 16px; border: 1.5px solid #ffffff55; border-radius: 999px;
+    font-size: ${l.note}px; color: #c9c9d8; letter-spacing: .3px; }
   p { margin-top: 22px; font-size: ${l.p}px; line-height: 1.3; color: #b9b9c8; }
   .note { margin-top: 30px; font-size: ${l.note}px; color: #8c8ca0; }
   .shot { position: absolute; border-radius: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); border: 1px solid #ffffff22; }
@@ -45,6 +47,7 @@ const html = (l) => `<!doctype html>
   .phone { ${l.phone} border-radius: 22px; }
 </style>
 <div class="copy">
+  <div class="pill">Work in Progress</div>
   <h1>updog<span>.</span></h1>
   <p>A personal-finance viewer<br>for Up Bank.</p>
   <div class="note">Runs entirely in your browser.</div>
