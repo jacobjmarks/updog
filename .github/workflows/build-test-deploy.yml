@@ -31,16 +31,21 @@ jobs:
         ContinuousIntegrationBuild: true
     - name: Test
       run: dotnet test --no-build
+    - name: PWA checks
+      run: node --test "scripts/pwa/*.test.mjs"
     - name: Publish
       run: dotnet publish Updog.WebApp -o out
     - name: Set Base Path
       run: sed -i 's|<base href="/" />|<base href='"$SITE_BASE_PATH"' />|g' out/wwwroot/index.html
       env:
         SITE_BASE_PATH: ${{ format('{0}/', steps.pages.outputs.base_path) }}
-    - name: Set Social Preview
+    - name: Set Social Preview and Install Screenshots
       run: |
         sed -i "s|__SITE_URL__|$SITE_URL|g" out/wwwroot/index.html
         cp docs/images/social-preview.png out/wwwroot/
+        mkdir out/wwwroot/screenshots
+        cp docs/images/accounts-dark-desktop.png out/wwwroot/screenshots/accounts-desktop.png
+        cp docs/images/accounts-dark-mobile.png out/wwwroot/screenshots/accounts-mobile.png
       env:
         SITE_URL: ${{ steps.pages.outputs.base_url }}
     - name: Upload Pages Artifact

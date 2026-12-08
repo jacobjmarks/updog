@@ -5,17 +5,21 @@
 
 <PageHeader Title="What's updog?" Subtitle="An Up web interface." />
 
-<Panel Title="Your data">
-    <MudStack Spacing="2">
-        <MudText Typo="Typo.body2">
-            updog runs entirely in your browser. There is no updog server: it talks straight to the
-            <MudLink Href="https://developer.up.com.au" Target="_blank">Up API</MudLink> with your personal access token.
-        </MudText>
-        <MudText Typo="Typo.body2">
-            Your token and the data fetched with it are stored in this browser only. Logging out clears them.
-        </MudText>
-        <MudText Typo="Typo.body2">
-            <MudLink Href="https://github.com/jacobjmarks/updog" Target="_blank">View the source on GitHub</MudLink>
-        </MudText>
-    </MudStack>
-</Panel>
+<MudStack Spacing="5">
+    <Panel Title="Your data">
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.body2">
+                updog runs entirely in your browser. There is no updog server: it talks straight to the
+                <MudLink Href="https://developer.up.com.au" Target="_blank">Up API</MudLink> with your personal access token.
+            </MudText>
+            <MudText Typo="Typo.body2">
+                Your token and the data fetched with it are stored in this browser only. Logging out clears them.
+            </MudText>
+            <MudText Typo="Typo.body2">
+                <MudLink Href="https://github.com/jacobjmarks/updog" Target="_blank">View the source on GitHub</MudLink>
+            </MudText>
+        </MudStack>
+    </Panel>
+
+    <InstallPanel />
+</MudStack>

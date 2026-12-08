@@ -39,6 +39,10 @@ Balance, total drawdown, repayments and interest charged, with the balance and i
 
 The layout adapts to a phone, so all of the above works on the go.
 
+### Install it as an app
+
+updog is a PWA: install it from your browser (the install icon in the address bar, the **Install** button on the About page, or **Add to Home Screen** on iOS) to get its own window and icon. It also starts without a connection, showing the data you last loaded.
+
 <p>
   <img src="docs/images/accounts-dark-mobile.png" alt="Accounts on a phone" width="24%">
   <img src="docs/images/transactions-dark-mobile.png" alt="Transactions on a phone" width="24%">

@@ -24,6 +24,13 @@
         </MudChip>
         <MudSpacer />
         @* <MudDivider Vertical="true" FlexItem="true" Class="my-3 mx-3" /> *@
+        @if (PwaService.CanInstall)
+        {
+            <MudTooltip Delay="250" Text="Install updog as an app">
+                <MudIconButton Icon="@Icons.Material.Filled.AddToHomeScreen" Color="Color.Inherit"
+                               OnClick="OnInstallButtonClicked" aria-label="Install updog as an app" />
+            </MudTooltip>
+        }
         <MudTooltip Delay="250" Text="@(_darkLightModeText)">
             <MudIconButton Icon="@(_darkLightModeIcon)" Color="Color.Inherit" OnClick="@ToggleDarkLightMode" />
         </MudTooltip>

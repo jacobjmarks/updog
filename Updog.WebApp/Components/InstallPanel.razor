@@ -1,0 +1,40 @@
+@namespace Updog.WebApp.Components
+
+<Panel Title="Install as an app">
+    <MudStack Spacing="2">
+        @if (PwaService.IsInstalled)
+        {
+            <MudText Typo="Typo.body2">You're running updog as an installed app.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">
+                Install updog to open it in its own window, launch it from your home screen or taskbar,
+                and start it even when you're offline. It's the same app: nothing extra is downloaded or sent anywhere.
+            </MudText>
+            @if (PwaService.CanInstall)
+            {
+                <div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnInstallClicked"
+                               StartIcon="@Icons.Material.Filled.AddToHomeScreen">
+                        Install
+                    </MudButton>
+                </div>
+            }
+            else if (PwaService.IsIos)
+            {
+                <MudText Typo="Typo.body2">
+                    In Safari, tap the Share button, then <b>Add to Home Screen</b>.
+                </MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">
+                    Use your browser's install option: the install icon in the address bar, or in the browser menu
+                    (Edge: <b>Apps → Install this site as an app</b>; Chrome: <b>Cast, save and share → Install page as app</b>).
+                    Firefox and Safari on desktop can't install web apps.
+                </MudText>
+            }
+        }
+    </MudStack>
+</Panel>

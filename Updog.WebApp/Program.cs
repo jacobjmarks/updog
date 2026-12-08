@@ -16,9 +16,14 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddMudServices();
+builder.Services.AddMudServices(config =>
+{
+    // The update prompt is the only snackbar; the default top-right spot covers the app bar buttons.
+    config.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomCenter;
+});
 
 builder.Services.AddSingleton<ClipboardService>();
+builder.Services.AddSingleton<PwaService>();
 builder.Services.AddSingleton<LocalStorageService>();
 builder.Services.AddSingleton<SessionStorageService>();
 

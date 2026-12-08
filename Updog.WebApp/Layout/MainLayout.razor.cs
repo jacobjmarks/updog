@@ -17,6 +17,10 @@ public sealed partial class MainLayout : IDisposable
 
     [Inject] private LocalStorageService LocalStorageService { get; set; } = null!;
 
+    [Inject] private PwaService PwaService { get; set; } = null!;
+
+    [Inject] private ISnackbar Snackbar { get; set; } = null!;
+
     private MudThemeProvider _mudThemeProvider = null!;
 
     private bool _isDarkMode;
@@ -27,6 +31,7 @@ public sealed partial class MainLayout : IDisposable
         {
             _isDarkMode = value;
             LocalStorageService.SetItemAsync(StorageKeys.DarkMode, value).CatchAndLog();
+            PwaService.SetThemeColorAsync(value).CatchAndLog();
         }
     }
 
@@ -34,12 +39,18 @@ public sealed partial class MainLayout : IDisposable
     private string _darkLightModeIcon = null!;
 
     private bool _drawerOpen = true;
+    private bool _updatePrompted;
 
     protected override async Task OnInitializedAsync()
     {
+        // Read the token before any await: the layout can be disposed while we wait (e.g. on page unload).
+        var ct = _disposeCts.Token;
+        PwaService.Changed += OnPwaChanged;
+        await PwaService.InitializeAsync();
+
         try
         {
-            await AppState.EnsureReadyAsync(_disposeCts.Token);
+            await AppState.EnsureReadyAsync(ct);
         }
         catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
         {
@@ -59,6 +70,27 @@ public sealed partial class MainLayout : IDisposable
 
         UpdateDarkLightModeIcon();
     }
+
+    private void OnPwaChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (PwaService.UpdateAvailable && !_updatePrompted)
+            {
+                _updatePrompted = true;
+                Snackbar.Add("A new version of updog is available.", Severity.Info, config =>
+                {
+                    config.RequireInteraction = true;
+                    config.Action = "Reload";
+                    config.OnClick = _ => PwaService.ApplyUpdateAsync();
+                });
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private Task OnInstallButtonClicked() => PwaService.InstallAsync();
 
     private void OnMenuButtonClicked()
     {
@@ -109,6 +141,7 @@ public sealed partial class MainLayout : IDisposable
             return;
 
         _disposed = true;
+        PwaService.Changed -= OnPwaChanged;
         _disposeCts.Cancel();
         _disposeCts.Dispose();
         GC.SuppressFinalize(this);

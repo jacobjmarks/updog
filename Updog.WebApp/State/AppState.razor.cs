@@ -50,7 +50,7 @@ public sealed partial class AppState : IDisposable
             // Yield to the browser so the spinner renders before the synchronous decompression work begins.
             await Task.Delay(1);
 
-            if (!await UpBankApiClient.PingAsync(apiKey))
+            if (!await TryPingAsync(apiKey))
                 await LogoutAsync(); // stored key is invalid
             else
                 await LoginInternalAsync(apiKey);
@@ -60,6 +60,20 @@ public sealed partial class AppState : IDisposable
 
         IsReady = true;
         _ready.TrySetResult();
+    }
+
+    // An installed app is often opened without a connection: only a rejected key logs out. With no network the
+    // key is kept and the cached data is used.
+    private static async Task<bool> TryPingAsync(string apiKey)
+    {
+        try
+        {
+            return await UpBankApiClient.PingAsync(apiKey);
+        }
+        catch (HttpRequestException)
+        {
+            return true;
+        }
     }
 
     public Task EnsureReadyAsync() => _ready.Task;
@@ -141,9 +155,22 @@ public sealed partial class AppState : IDisposable
         if (DataIsLoaded)
             HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
         else
-            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, filterAccountStatus: AccountStatuses.Current, ct: ct)).Data.FirstOrDefault()?.Id;
+            HomeLoanAccountId = await TryFindHomeLoanAccountIdAsync(ct);
 
         StateHasChanged();
+    }
+
+    // Offline with no cache, the lookup fails; carry on signed in so the app still renders (and offers a refresh).
+    private async Task<string?> TryFindHomeLoanAccountIdAsync(CancellationToken ct)
+    {
+        try
+        {
+            return (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, filterAccountStatus: AccountStatuses.Current, ct: ct)).Data.FirstOrDefault()?.Id;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
     public void Dispose()
