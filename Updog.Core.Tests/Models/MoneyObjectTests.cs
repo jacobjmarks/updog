@@ -18,6 +18,16 @@ public sealed class MoneyObjectTests
     }
 
     [Fact]
+    public void Deserialize_ValueBeyondInt32_DoesNotOverflow()
+    {
+        const string json = """{"currencyCode":"AUD","value":"30000000.00","valueInBaseUnits":3000000000}""";
+
+        var money = JsonSerializer.Deserialize<MoneyObject>(json, UpBankApiClient.JsonOptions)!;
+
+        Assert.Equal(3_000_000_000L, money.ValueInBaseUnits);
+    }
+
+    [Fact]
     public void ToDisplayString_ValidValue_IncludesFormattedAmount()
     {
         var money = new MoneyObject { CurrencyCode = "AUD", Value = "12.34", ValueInBaseUnits = 1234 };

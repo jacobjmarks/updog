@@ -30,6 +30,7 @@ public sealed partial class AppState : IDisposable
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
     [Inject] private IEnumerable<IResourceCacheService> ResourceCaches { get; set; } = null!;
     [Inject] private ResourceCacheService<AccountResource> AccountCache { get; set; } = null!;
+    [Inject] private ResourceCacheService<SaverResource> SaverCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TransactionResource> TransactionCache { get; set; } = null!;
     [Inject] private ResourceCacheService<CategoryResource> CategoryCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TagResource> TagCache { get; set; } = null!;
@@ -92,6 +93,7 @@ public sealed partial class AppState : IDisposable
         DataIsLoaded = false;
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageFrom);
         await LocalStorageService.RemoveItemAsync(StorageKeys.TransactionsCoverageByAccount);
+        await LocalStorageService.RemoveItemAsync(StorageKeys.CacheAccountStatus);
         _cachedSource = new();
         DataSource = _cachedSource;
         StateHasChanged();
@@ -131,7 +133,7 @@ public sealed partial class AppState : IDisposable
         _cachedSource = new();
         DataSource = new FetchingDataSource(_cachedSource, UpBankApiClient, TransactionCache, LocalStorageService);
 
-        _sync = new(UpBankApiClient, _cachedSource, TransactionCache, AccountCache, CategoryCache, TagCache, LocalStorageService, SetStatus);
+        _sync = new(UpBankApiClient, _cachedSource, TransactionCache, AccountCache, SaverCache, CategoryCache, TagCache, LocalStorageService, SetStatus);
 
         if (await _sync.TryLoadFromCacheAsync())
             DataIsLoaded = true;
@@ -139,7 +141,7 @@ public sealed partial class AppState : IDisposable
         if (DataIsLoaded)
             HomeLoanAccountId = _cachedSource.Accounts.FindHomeLoanAccountId();
         else
-            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, ct: ct)).Data.FirstOrDefault()?.Id;
+            HomeLoanAccountId = (await UpBankApiClient.GetAccountsAsync(filterAccountType: AccountTypes.HomeLoan, filterAccountStatus: AccountStatuses.Current, ct: ct)).Data.FirstOrDefault()?.Id;
 
         StateHasChanged();
     }

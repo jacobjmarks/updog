@@ -30,6 +30,7 @@ void AddSingletonCacheService<T>(string key) where T : Resource
 
 AddSingletonCacheService<TransactionResource>(StorageKeys.TransactionsCache);
 AddSingletonCacheService<AccountResource>(StorageKeys.AccountsCache);
+AddSingletonCacheService<SaverResource>(StorageKeys.SaversCache);
 AddSingletonCacheService<CategoryResource>(StorageKeys.CategoriesCache);
 AddSingletonCacheService<TagResource>(StorageKeys.TagsCache);
 

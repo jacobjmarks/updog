@@ -6,6 +6,7 @@ namespace Updog.WebApp.Services;
 public sealed class CachedUpBankDataSource : IUpBankDataSource
 {
     public IReadOnlyList<AccountResource> Accounts { get; internal set; } = [];
+    public IReadOnlyList<SaverResource> Savers { get; internal set; } = [];
     public IReadOnlyList<TransactionResource> Transactions { get; internal set; } = [];
     public IReadOnlyList<CategoryResource> Categories { get; internal set; } = [];
     public IReadOnlyList<TagResource> Tags { get; internal set; } = [];
@@ -15,6 +16,9 @@ public sealed class CachedUpBankDataSource : IUpBankDataSource
 
     public Task<IReadOnlyList<AccountResource>> GetAccountsAsync(CancellationToken ct = default) =>
         Task.FromResult(Accounts);
+
+    public Task<IReadOnlyList<SaverResource>> GetSaversAsync(CancellationToken ct = default) =>
+        Task.FromResult(Savers);
 
     public Task<IReadOnlyList<TransactionResource>> GetTransactionsAsync(
         DateTimeOffset? since = null,

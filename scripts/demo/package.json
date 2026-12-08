@@ -1,0 +1,13 @@
+{
+  "name": "updog-demo",
+  "private": true,
+  "type": "module",
+  "description": "Synthetic Up API data and screenshot capture for verification and README images. Not part of the web app.",
+  "scripts": {
+    "test": "node --test",
+    "capture": "node capture.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

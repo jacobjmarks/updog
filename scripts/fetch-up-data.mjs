@@ -1,4 +1,4 @@
-// Fetches every record of accounts, transactions, categories and tags from the Up API,
+// Fetches every record of accounts, savers, transactions, categories and tags from the Up API,
 // following pagination to the end, then writes <outDir>/<resource>.json and
 // <outDir>/<resource>.schema.json (quicktype).
 //
@@ -12,13 +12,15 @@ import { resolve } from 'node:path';
 
 const API_BASE = 'https://api.up.com.au/api/v1';
 const API_ORIGIN = new URL(API_BASE).origin;
-const PAGE_SIZE = 100;
+// 1000 is the largest page[size] Up accepts (1001 is a 400), on accounts, savers, tags and transactions.
+const PAGE_SIZE = 1000;
 const MAX_RETRIES = 5;
 const BACKOFF_BASE_MS = 1000;
 
 // Categories is the only resource the API does not paginate.
 const RESOURCES = [
   { name: 'accounts', path: 'accounts', paged: true },
+  { name: 'savers', path: 'savers', paged: true },
   { name: 'transactions', path: 'transactions', paged: true, dated: true },
   { name: 'categories', path: 'categories', paged: false },
   { name: 'tags', path: 'tags', paged: true },

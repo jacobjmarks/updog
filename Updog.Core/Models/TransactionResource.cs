@@ -70,6 +70,9 @@ public sealed class TransactionAttributes
     public NoteObject? Note { get; set; }
     public bool IsCategorizable { get; set; }
     public PerformingCustomerObject? PerformingCustomer { get; set; }
+    /// <summary>App-only <c>up://transaction/...</c> link to this transaction in the Up app.</summary>
+    [JsonPropertyName("deepLinkURL")]
+    public string? DeepLinkUrl { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }

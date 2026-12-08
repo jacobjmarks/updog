@@ -58,6 +58,6 @@ public static class TransactionDisplay
         }
 
         return [.. order.Select(day => new TransactionDayGroup(
-            day, buckets[day], buckets[day].Sum(t => (long)t.Attributes.Amount.ValueInBaseUnits)))];
+            day, buckets[day], buckets[day].Sum(t => t.Attributes.Amount.ValueInBaseUnits)))];
     }
 }

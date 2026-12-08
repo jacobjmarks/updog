@@ -8,6 +8,7 @@ namespace Updog.WebApp.Pages;
 public sealed partial class DataManagement : AuthenticatedPageBase
 {
     [Inject] private ResourceCacheService<AccountResource> AccountCache { get; set; } = null!;
+    [Inject] private ResourceCacheService<SaverResource> SaverCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TransactionResource> TransactionCache { get; set; } = null!;
     [Inject] private ResourceCacheService<CategoryResource> CategoryCache { get; set; } = null!;
     [Inject] private ResourceCacheService<TagResource> TagCache { get; set; } = null!;
@@ -26,14 +27,16 @@ public sealed partial class DataManagement : AuthenticatedPageBase
 
         var tsTimestamp = TransactionCache.GetCacheTimestampAsync();
         var acTimestamp = AccountCache.GetCacheTimestampAsync();
+        var svTimestamp = SaverCache.GetCacheTimestampAsync();
         var catTimestamp = CategoryCache.GetCacheTimestampAsync();
         var tagTimestamp = TagCache.GetCacheTimestampAsync();
-        await Task.WhenAll(tsTimestamp, acTimestamp, catTimestamp, tagTimestamp);
+        await Task.WhenAll(tsTimestamp, acTimestamp, svTimestamp, catTimestamp, tagTimestamp);
 
         _resources =
         [
             new("Transactions", source.Transactions.Count, await tsTimestamp),
             new("Accounts",     source.Accounts.Count,     await acTimestamp),
+            new("Savers",       source.Savers.Count,       await svTimestamp),
             new("Categories",   source.Categories.Count,   await catTimestamp),
             new("Tags",         source.Tags.Count,         await tagTimestamp),
         ];
@@ -72,5 +75,5 @@ public sealed partial class DataManagement : AuthenticatedPageBase
 
     // Avoids a direct IEnumerable<IResourceCacheService> injection that conflicts with AppState's injection.
     private IEnumerable<IResourceCacheService> ResourceCaches() =>
-        [AccountCache, TransactionCache, CategoryCache, TagCache];
+        [AccountCache, SaverCache, TransactionCache, CategoryCache, TagCache];
 }

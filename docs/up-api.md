@@ -7,39 +7,54 @@ Derived from code. Official docs: https://developer.up.com.au; spec snapshot in 
 - Auth: `Authorization: Bearer <token>`, set once in the client's default headers.
 - Key check: `GET api/v1/util/ping`; success status = valid key. Run on login and on startup when a key is stored (`AppState`).
 - Key storage: localStorage `api-key` ("remember me") or sessionStorage. Never log or persist elsewhere.
-- Browser-only: plain `new HttpClient()` under WASM (fetch). Requests go straight from the browser to api.up.com.au, no proxy, so Up must allow CORS. The CORS headers are `[unverified]` (not checked in repo).
+- Browser-only: plain `new HttpClient()` under WASM (fetch). Requests go straight from the browser to api.up.com.au, no proxy, so Up must allow CORS. Preflight to `/savers` (Dec 2026) returned `access-control-allow-origin: *` and `access-control-allow-headers: authorization`, so the `Authorization` header passes. Other endpoints `[unverified]`.
 
 ## Endpoints used
 | Client method | Path | Paged | Filters |
 |---|---|---|---|
-| `GetAccountsAsync` | `accounts` | yes | `filter[accountType]`, `filter[ownershipType]` (app only uses `HOME_LOAN`) |
-| `GetTransactionsAsync` | `transactions` | yes | `filter[since]`, `filter[until]`, `filter[status]`, `filter[category]`, `filter[tag]` |
+| `GetAccountsAsync` | `accounts` | yes | `filter[accountType]`, `filter[ownershipType]` (app only uses `HOME_LOAN`), `filter[accountStatus]` (`ALL` default, `CURRENT`) |
+| `GetTransactionsAsync` | `transactions` | yes | `filter[since]`, `filter[until]`, `filter[status]`, `filter[category]`, `filter[tag]`, `filter[accountStatus]` |
 | `GetTransactionsByAccountAsync` | `accounts/{id}/transactions` | yes | same as above |
 | `GetCategoriesAsync` | `categories` | no (`{ data: [] }`) | `filter[parent]` |
 | `GetTagsAsync` | `tags` | yes | none |
+| `GetSaversAsync` | `savers` | yes | none (no `filter[accountStatus]`; the list is already current lifecycles) |
 
-- App callers pass only `since`/`until` for transactions; status/category/tag filters are unused by callers found in code.
+- App callers pass `since`/`until` for transactions and `filter[accountStatus]=CURRENT` on every data-loading call that accepts it (the Transactions page too; `savers` has no such filter). Status/category/tag filters are unused by callers found in code. `filter[accountStatus]` defaults to `ALL`; see [Saver lifecycles](#saver-lifecycles).
 - Dates are sent as ISO-8601 (`DateTimeOffset.ToString("o")`).
 
+Spec endpoints the client does **not** call yet (documented below):
+
+| Path | Paged | Filters / params |
+|---|---|---|
+| `savers/{id}` | no | none (not called; the list has the same attributes) |
+| `accounts/{id}/spending_timeseries` | no | `bucket`, `range[preset]` (+ `range[since]`/`range[until]` for `CUSTOM`), `filter[category]`, `filter[merchant]`, `filter[merchant.name]`, `filter[accountStatus]` |
+| `accounts/{id}/spending_breakdown` | no | `groupBy`, `range[preset]` (+ dates for `CUSTOM`), `limit` (max 100), same filters as timeseries |
+
+See [Spending endpoints](#spending-endpoints-not-used-by-the-app).
+
 ## OpenAPI specification
-- [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 17 paths: accounts, attachments, categories, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
-- Snapshot: upstream commit `7fc11add01b5ccd154533d59684b79103e14ef8b` (2024-08-06, the latest change to the file when copied).
+- [up-openapi.json](up-openapi.json): verbatim copy of `v1/openapi.json` (OpenAPI 3.0.3, 21 paths: accounts, attachments, categories, savers, spending, tags, transactions, webhooks, `util/ping`) from the official repo https://github.com/up-banking/api (MIT, © Up). **That repo is the source of truth**; the copy is a convenience snapshot for offline lookup (schemas, enums, required fields, example payloads).
+- Snapshot: upstream commit `a70ca98cb05474d249bb7f235228c07b8c4dce17` (2026-12-06, the latest change to the file when copied). The previous snapshot was `7fc11add` (2024-08-06, 17 paths).
 - Don't hand-edit it. Refresh with `curl.exe -sL -o docs/up-openapi.json https://raw.githubusercontent.com/up-banking/api/master/v1/openapi.json` and update the commit above.
-- The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. It has no endpoints for Savers, spending analytics or product rates (those exist only in the MCP server, see [up-mcp.md](up-mcp.md)).
+- The spec says what Up documents, not what real data does: where it differs from observed behaviour, "Real-world behaviour" below wins. Product rates (`get_product_rates`, `get_product_guide`) exist only in the MCP server, see [up-mcp.md](up-mcp.md).
 
 ## Pagination
-- `GetAll*` extensions request `page[size]=100`.
+- Max `page[size]` is **1000** (Dec 2026 probes: accepted on `accounts`, `tags`, `transactions`, `accounts/{id}/transactions`, `savers`; `1001` → 400 `Invalid Parameter: page[size] must be an integer between 1 and 1000`). The spec states no maximum. `categories` is not paged.
+- Speed: one 1000-row `transactions` page ≈ 5–6 s (≈1.4 MB JSON). The same 1000 rows as 10 × 100 ≈ 7 s. Bigger pages save requests and latency, not bytes.
+- `scripts/fetch-up-data.mjs` requests 1000. The app's `GetAll*` extensions default to `page[size]=100` (`PageSizes.Default`); FullRefresh, accounts/savers/tags refresh and FetchingDataSource backfills pass `PageSizes.Max`. See [Caching](#caching-and-coverage) for which flows use them.
 - First page via the filtered query, then follow `links.next` verbatim (absolute URL) until null. `links.prev` unused.
-- Assumes `links.next` keeps the original filters `[unverified]`. Max page size 100 `[unverified]`.
+- `links.next` keeps `page[size]` and `filter[accountStatus]`: full `ALL` and `CURRENT` listings followed via `next` gave exactly the expected count difference. Other filters `[unverified]`.
 
 ## Resource shapes (`Updog.Core/Models`)
 - `Resource`: `id`, `type`, plus `RawJson` (verbatim JSON captured by `RawJsonCapturingConverter`; used for cache round-trip). Unknown fields go to `ExtensionData`.
-- `AccountResource.Attributes`: `displayName`, `accountType` (`TRANSACTIONAL`|`SAVER`|`HOME_LOAN`), `ownershipType` (`INDIVIDUAL`|`JOINT`), `balance`, `createdAt`.
-- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `roundUp`, `createdAt`, `settledAt`, `transactionType` (nullable), `note`, `isCategorizable`, `performingCustomer`. Also sent but only kept in `ExtensionData`: `holdInfo`, `cashback`, `deepLinkURL`.
+- `AccountResource.Attributes`: `displayName`, `accountType` (`TRANSACTIONAL`|`SAVER`|`HOME_LOAN`), `accountSubtype` (nullable; `SAVER` on every saver account, `null` on the others; spec enum `SAVER`|`MAYBUY`|`SAVE_UP_1000`|`ESSENTIALS`|`HOME_DEPOSIT`), `ownershipType` (`INDIVIDUAL`|`JOINT`), `balance`, `createdAt` (the first-open date under the default `ALL`, see [Saver lifecycles](#saver-lifecycles)).
+- `AccountResource.Relationships`: `transactions`, and `saver` (saver accounts only; `data.id` is the saver's id, see [Savers](#savers)).
+- `SaverResource` (`Updog.Core/Models/SaverResource.cs`): `attributes.saverType`, `ownershipType`, `balance`, `createdAt`, `saverInfo` (`SaverInfoObject`), and `maybuyInfo`/`saveUpInfo`/`essentialsInfo`/`homeDepositInfo`. `relationships.account.data.id` is the account id. Money is `MoneyObject`, `goalDate` is `DateOnly?`.
+- `TransactionResource.Attributes`: `status` (`HELD`|`SETTLED`), `description`, `rawText`, `message`, `amount`, `foreignAmount`, `cardPurchaseMethod`, `roundUp`, `createdAt`, `settledAt`, `transactionType` (nullable), `note`, `isCategorizable`, `performingCustomer`. Also sent: `holdInfo`, `cashback`, and `deepLinkURL` (in the spec; `up://transaction/<opaque>` on every sampled transaction. It is an app-only scheme, so it opens the Up phone app and has no https fallback).
 - `TransactionResource.Relationships`: `account`, `transferAccount`, `category`, `parentCategory`, `tags` (list; tag `id` is the label). `attachment` is sent but only kept in `ExtensionData`.
 - `CategoryResource`: `attributes.name`, `relationships.parent`.
 - `TagResource`: `id` is the label and unique key.
-- `MoneyObject`: `currencyCode`, `value` (decimal string), `valueInBaseUnits` (int, cents for AUD). Do arithmetic on base units, never `double`. Display via `ToDisplayString()`.
+- `MoneyObject`: `currencyCode`, `value` (decimal string), `valueInBaseUnits` (`int64` in the spec; cents for AUD, so use `long`). Do arithmetic on base units, never `double`. Display via `ToDisplayString()`.
 - Timestamps are `DateTimeOffset`. In-memory date filtering uses `createdAt`, not `settledAt`.
 - Round-ups: `attributes.roundUp.amount` is a negative `MoneyObject` taken from the balance on top of the purchase `amount`, **without a transaction of its own**. Use `TransactionResourceExtensions.BalanceChangeCents` for anything that must reconcile to a balance. See "Real-world behaviour".
 
@@ -126,19 +141,87 @@ Verified on a real export from `scripts/fetch-up-data.mjs` (9 accounts: 1 indivi
 4. Bucketing by day/month? Use local time consistently.
 5. Matching transactions? Use `id`; content is not unique.
 6. Never assume the partner's account, closed savers or `cashback` data are present.
+7. Saver history? Account `createdAt` and transactions can predate the current saver. The app sends `filter[accountStatus]=CURRENT` everywhere; only the Debug viewers show `ALL`.
+
+## Savers
+REST `savers` (spec: "all active Savers", paginated) is called by `GetSaversAsync`/`GetAllSaversAsync` and cached as `savers-cache` ([Caching](#caching-and-coverage)). `savers/{id}` is not called. Dec 2026 sample: 6 savers, all `SAVER` type, all `JOINT`.
+- Models: `SaverResource` and its nested objects. Only `SAVER` is verified, so `maybuyInfo`/`saveUpInfo`/`essentialsInfo`/`homeDepositInfo` and all their fields are nullable (a null value otherwise fails the whole list). Enum values are strings with constants in `UpConstants.cs` (`SaverTypes`, `MaybuyStatuses`, `InstallmentFrequencies`, `EssentialsSaverStates`, `AutomatedSavingsMethods`).
+- The list has exactly the same items as the `SAVER` accounts in `/accounts`. `page[size]` accepted up to 1000; no `filter[...]` params; the sample page had no `links.next`.
+- `GET savers/{id}` returns the same attributes and relationships as the list item.
+- `SaverResource`: `id`, `type`, `attributes`, `relationships`.
+  - `attributes.saverType`: `SAVER`|`MAYBUY`|`SAVE_UP_1000`|`ESSENTIALS`|`HOME_DEPOSIT` (all `SAVER` in the sample).
+  - `attributes.ownershipType`, `attributes.balance` (MoneyObject), `attributes.createdAt` (start of this saver's lifecycle).
+  - `attributes.saverInfo`: `name`, `goalAmount` (MoneyObject|null), `goalDate` (date|null), `amountToReachGoal` (MoneyObject|null), `iconType`, `locked`, `roundUpsEnabled`, `autoTransferEnabled`, `autoTransferPaused`.
+  - `attributes.maybuyInfo`, `saveUpInfo`, `essentialsInfo`, `homeDepositInfo`: type-specific; `null` for `SAVER`.
+  - `relationships.account`: `data.type`, `data.id`, `links.related`.
+- **Join:** saver `id` ≠ account `id` (6/6). `account.relationships.saver.data.id` == `saver.id` (6/6). `saver.relationships.account.data.id` == the account id (6/6). Join on those links, never on equal ids.
+- Saver `balance` == account `balance` (6/6), so the account balance is the saver balance.
+- Display order: the list is ordered oldest first to newest last (spec). The API has no custom order and does not expose hidden savers, so the mobile app's arrangement can't be matched. The Accounts page lists kinds as Spending, Essentials, Savers, Maybuys, Home loan (kind comes from `accountType` plus `accountSubtype`: Essentials and Maybuy are `SAVER` accounts, Save Up 1000 and Home Deposit stay under Savers; `AccountGrouping.KindOf`). Within the saver kinds the order is display-only: Save Up 1000 last, then the account's own before joint (2Up), then balance descending, then name (`AccountGrouping.SaverOrder`).
+- `iconType` is a Slack-style emoji short name (sample: `:sunny:`, `:ice_cube:`, `:shopping_trolley:`). The sample's names all resolve in iamcal/emoji-data, so `EmojiShortcodes.Resolve` uses a table generated from it (`scripts/generate-emoji-shortcodes.mjs` → `Updog.Core/Models/emoji-shortcodes.txt`, MIT). Up's own icons (e.g. `:maybuy:`, sample value from the spec) are not Unicode emoji and resolve to null, so the page falls back to a Material icon. The account `displayName` also starts with the emoji (sample: `<emoji> <name>`); the page shows the name without it (`TextDisplay.SplitLeadingEmoji`) and prefers the resolved `iconType`. Fonts only draw emoji, they don't parse short names; the page uses the OS colour emoji font.
+- Sample flags (counts, no values): goal set on 4/6 (`goalAmount` and `amountToReachGoal` non-null); `goalDate` null on 6/6; `locked`, `roundUpsEnabled` and `autoTransferPaused` false on 6/6; `autoTransferEnabled` true on 1/6.
+- Closed savers: the spec says the list is "active" savers and closed accounts vanish from `/accounts`. The sample had no closed saver to test `[unverified]`.
+- Built (Accounts page, `SaverDisplay`): goal progress, and locked / round-up / auto-transfer flags shown as icons. Goal maths per type, from the spec's field descriptions (`[unverified]` against real data except SAVER):
+  - `SAVER`: goal `goalAmount`, remaining `amountToReachGoal`, saved = `balance`.
+  - `HOME_DEPOSIT`: goal `depositAmount`, saved `totalSavings` (includes `externalSavings`), remaining `remainingGoalAmount`.
+  - `MAYBUY`: goal `price`, remaining `remainingAmount` ("to reach the product price"), so saved = price − remaining.
+  - `SAVE_UP_1000`: no goal; progress is `percentageComplete` read as a 0..1 proportion `[unverified]` (scale not stated), clamped.
+  - `ESSENTIALS`: no goal; state, `minimumSavingsAmount`, and the dynamic/manual auto-transfer flags.
+
+## Saver lifecycles
+An account can outlive a saver. A saver's account keeps its id; a later saver on the same account gets a new saver id and its own `createdAt`, name and goal. Older transactions stay on the account. Observed in the sample (4 of 6 savers):
+- Account `createdAt` (default `ALL`) is the first-open date. The saver `createdAt` is the current lifecycle start: the same day for 2 savers, 355–1,329 days later for 4.
+- Transactions before the current lifecycle stay in the account history (16, 46 and 103 older transactions on three savers; 0 on the others).
+- `filter[accountStatus]`:
+  - `ALL` (default, same as omitting it): whole account history.
+  - `CURRENT`: only the current lifecycle. Every returned transaction is at or after the saver `createdAt`, and the result is a subset of `ALL`.
+- Effect by endpoint (sample):
+  - `/accounts?filter[accountStatus]=CURRENT`: a saver's `createdAt` becomes its current lifecycle start. Balances unchanged. Non-saver accounts unchanged.
+  - `/transactions`: `ALL` 12,120, `CURRENT` 11,955. The 165 difference equals the sum of the per-saver differences.
+  - `/accounts/{id}/transactions`: same rule, per account.
+  - Spending endpoints: totals change for savers with history (2-year window: 254 → 215 and 114 → 88 transactions on two savers). No change for transactional or home loan accounts.
+- Verified live (Dec 2026, every account, single-user sample): balance == Σ `BalanceChangeCents` holds under both `ALL` and `CURRENT`; the previous-lifecycle transactions net to exactly 0 on each saver that has them (4 of 9 accounts differ in `createdAt`, 3 have previous-lifecycle transactions: types seen `Transfer`, `Interest`, `Scheduled Transfer`, `Pay Anyone`; none `HELD`). The app uses `CURRENT` everywhere, so another saver's history never appears; `ALL` is only for raw/debug views.
+
+## Spending endpoints (not used by the app)
+`GET accounts/{accountId}/spending_timeseries` and `GET accounts/{accountId}/spending_breakdown`. Probed Dec 2026. The summary below is enough to use them.
+
+Parameters:
+- Timeseries: `bucket` (`DAY`|`WEEK`|`MONTH`|`QUARTER`|`YEAR`) and `range[preset]`.
+- Breakdown: `groupBy` (`PARENT_CATEGORY`|`CATEGORY`|`MERCHANT`), `range[preset]`, `limit` (max 100).
+- Both: `filter[category]`, `filter[merchant]` (UUID) or `filter[merchant.name]` + `filter[merchant.name.matchType]`, `filter[accountStatus]` (default `ALL`).
+- Presets: `LAST_7_DAYS`, `LAST_30_DAYS`, `LAST_3_MONTHS`, `LAST_6_MONTHS`, `LAST_12_MONTHS`, `YEAR_TO_DATE`, `CUSTOM`. `CUSTOM` needs both `range[since]` and `range[until]` (RFC 3339 with offset), span ≤ 2 years. `range[since]`/`range[until]` are rejected with any other preset.
+- Rejections (400, `errors[0].detail`): missing `range`; `limit` > 100; since/until without `CUSTOM`; `CUSTOM` without both bounds; span > 2 years.
+
+Response:
+- Common: `currency`, `accountId`, `range` (`preset`, resolved inclusive `since`/`until`), echoed filters.
+- Timeseries: `series[]` of `periodStart` / `periodEnd` (`YYYY-MM-DD` calendar dates, not instants), `label`, `amount` (MoneyObject), `transactionCount`. Plus `totals` (`amount`, `transactionCount`, `averagePerBucket`).
+- Breakdown: `items[]` of `id`, `label`, `amount`, `transactionCount`, `percentage`. Plus `totals` (`amount`, `transactionCount`, `itemCount`), which cover all matching spend even when `limit` cuts the items. Synthetic ids `uncategorized` and `unknown_merchant`.
+- Amounts are positive magnitudes. Empty periods appear with zero. Weeks start Monday, so edge weeks can extend past the range.
+
+Semantics (verified, one transactional account, 7 monthly buckets):
+- Periods are calendar months in the customer's local time. Up's count and cents matched a local sum over `createdAt` (negative `amount` only, HELD included, transfers included, refunds not netted) for every full month. A UTC split did not match. This is the same rule as [up-mcp.md](up-mcp.md) "What spending means".
+- Presets resolve to fixed +10:00 midnights, not DST-aware: `since` = 00:00 of the start day, `until` = 23:59:59 of the last day.
+- A partial first month is clipped by timestamp: a `CUSTOM` window starting 7 Jun counted only the 24 transactions from that date, matching our own count.
+
+Decision: **not used for the Spending, Salary or In/Out pages.**
+- Transfers count as spend (`Transfer`, `Scheduled Transfer`), and they are often most of the total. Our insights exclude internal movements (`IsInternal`), use a saver-specific rule and merge both Spending accounts. The endpoint can't express any of that.
+- It is per account, capped at 2 years, and needs one request per account per view. The app already has the transactions cached, so it adds latency and a second source of truth.
+- It could still cross-check our numbers (compare Up's periods against our raw sums). A Debug page for this was built and removed as not needed.
 
 ## Caching and coverage
 localStorage keys (`Updog.WebApp/StorageKeys.cs`; cache entries stored as `<key>-cache`):
-- `transactions-cache`, `accounts-cache`, `categories-cache`, `tags-cache`: gzip + base64 JSON array (`ResourceCacheService<T>`), writing `RawJson` verbatim. Timestamp in `<key>-cache-updated-at`.
+- `transactions-cache`, `accounts-cache`, `savers-cache`, `categories-cache`, `tags-cache`: gzip + base64 JSON array (`ResourceCacheService<T>`), writing `RawJson` verbatim. Timestamp in `<key>-cache-updated-at`. `savers-cache` is new: caches written before it existed have no entry.
 - `transactions-coverage-from`: oldest date the global transaction cache covers.
 - `transactions-coverage-by-account`: map of accountId → oldest covered date.
+- `cache-account-status`: the `filter[accountStatus]` the caches were fetched with (value `CURRENT`). Written by FullRefresh. Absent or any other value (e.g. caches from before the switch to `CURRENT`) → caches are ignored.
 
 Flows:
-- **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` loads all four caches if present. Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync`.
-- **FullRefresh**: transactions since now minus 12 months (no `until`), then accounts, categories, tags. Sets global coverage, clears per-account coverage.
-- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch with the stop rules above, then full accounts/categories/tags. Coverage unchanged.
-- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
-- **Logout**: clears all four caches, `api-key`, and both coverage keys.
+- **Startup/login**: `DataSyncService.TryLoadFromCacheAsync` returns false (leaving caches untouched) unless `cache-account-status` is `CURRENT`; it then loads all five caches if present (a missing `savers-cache` also returns false, so users with older caches re-fetch once via the GetStarted "Proceed" button). Otherwise data is not loaded; the user clicks "Proceed" on GetStarted to run `FullRefreshAsync` once.
+- **FullRefresh**: transactions since now minus 12 months (no `until`) at `page[size]=1000` with `filter[accountStatus]=CURRENT`, then accounts (`CURRENT`), savers (`page[size]=1000`, no filter), categories, tags. Sets global coverage, clears per-account coverage, writes `cache-account-status`.
+- **PartialRefresh**: no cached transactions → FullRefresh. Else newest-first fetch at `page[size]=100` (`CURRENT`) with the stop rules above (it usually stops on the first page), then full accounts (`CURRENT`)/savers/categories/tags. Coverage unchanged.
+- **FetchingDataSource.GetTransactionsAsync**: if `since` is older than coverage, fetches only the gap `[since, coverageFrom)` via `filter[since]`/`filter[until]` at `page[size]=1000` with `filter[accountStatus]=CURRENT`, merges with dedupe by `id`, updates coverage. Account-scoped requests use that account's coverage, falling back to global. Results then come from memory (`CachedUpBankDataSource`, LINQ on `createdAt`).
+- **Transactions page**: first page (and account-filtered first page) sent with `filter[accountStatus]=CURRENT`; "load more" follows `links.next`, which keeps the filter.
+- **Debug viewers** (`Pages/Debug/*`): raw API output, left on the API default (`ALL`); they don't read the app caches.
+- **Logout**: clears all five caches, `api-key`, both coverage keys and `cache-account-status`.
 - `filter[until]` inclusive vs exclusive is `[unverified]`. Overlap is harmless because merge dedupes by id.
 
 ## CORS / WASM notes

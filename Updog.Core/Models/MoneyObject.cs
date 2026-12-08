@@ -9,7 +9,7 @@ public sealed class MoneyObject
 {
     public string CurrencyCode { get; set; } = null!;
     public string Value { get; set; } = null!;
-    public int ValueInBaseUnits { get; set; }
+    public long ValueInBaseUnits { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }

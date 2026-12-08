@@ -6,6 +6,8 @@ public interface IUpBankDataSource
 {
     Task<IReadOnlyList<AccountResource>> GetAccountsAsync(CancellationToken ct = default);
 
+    Task<IReadOnlyList<SaverResource>> GetSaversAsync(CancellationToken ct = default);
+
     Task<IReadOnlyList<TransactionResource>> GetTransactionsAsync(
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,

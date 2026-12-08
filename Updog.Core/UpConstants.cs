@@ -7,6 +7,71 @@ public static class AccountTypes
     public const string HomeLoan = "HOME_LOAN";
 }
 
+/// <summary>Values of <c>accountSubtype</c> on saver accounts and <c>saverType</c> on <c>SaverResource</c>.</summary>
+public static class SaverTypes
+{
+    public const string Saver = "SAVER";
+    public const string MaybeBuy = "MAYBUY";
+    public const string SaveUp1000 = "SAVE_UP_1000";
+    public const string Essentials = "ESSENTIALS";
+    public const string HomeDeposit = "HOME_DEPOSIT";
+}
+
+/// <summary><c>MaybuyInfoObject.status</c>.</summary>
+public static class MaybuyStatuses
+{
+    public const string Active = "ACTIVE";
+    public const string Paused = "PAUSED";
+    public const string Saved = "SAVED";
+    public const string Bought = "BOUGHT";
+    public const string NotBought = "NOT_BOUGHT";
+    public const string Deleted = "DELETED";
+}
+
+/// <summary><c>MaybuyInfoObject.installmentFrequency</c>.</summary>
+public static class InstallmentFrequencies
+{
+    public const string Daily = "DAILY";
+    public const string Weekly = "WEEKLY";
+    public const string Fortnightly = "FORTNIGHTLY";
+    public const string Monthly = "MONTHLY";
+}
+
+/// <summary><c>EssentialsInfoObject.state</c>.</summary>
+public static class EssentialsSaverStates
+{
+    public const string Activating = "ACTIVATING";
+    public const string Active = "ACTIVE";
+    public const string PendingClosure = "PENDING_CLOSURE";
+}
+
+/// <summary><c>EssentialsInfoObject.automatedSavingsMethod</c>.</summary>
+public static class AutomatedSavingsMethods
+{
+    public const string None = "NONE";
+    public const string ManualAutoTransfer = "MANUAL_AUTO_TRANSFER";
+    public const string DynamicAutoTransfer = "DYNAMIC_AUTO_TRANSFER";
+}
+
+/// <summary>Values of the <c>filter[accountStatus]</c> query parameter.</summary>
+public static class AccountStatuses
+{
+    /// <summary>Every lifecycle of a saver account (the API default).</summary>
+    public const string All = "ALL";
+    /// <summary>Only the saver's current lifecycle.</summary>
+    public const string Current = "CURRENT";
+}
+
+/// <summary>Values of <c>page[size]</c>.</summary>
+public static class PageSizes
+{
+    /// <summary>Used when a caller doesn't ask for a size. Small, so incremental refreshes stop early.</summary>
+    public const int Default = 100;
+
+    /// <summary>Largest size the API accepts (1001 is a 400).</summary>
+    public const int Max = 1000;
+}
+
 public static class AccountOwnershipTypes
 {
     public const string Individual = "INDIVIDUAL";

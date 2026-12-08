@@ -107,18 +107,31 @@ code {
 .stat-note { margin-top: .1rem !important; font-size: .8rem; color: var(--updog-muted); }
 .stat-credit { color: var(--updog-credit); }
 
-/* Accounts (Accounts page): a boxed panel per account kind, one rail row per account. */
-.acct-item { --acct-rail: var(--updog-muted); display: flex; align-items: center; gap: 1rem; padding: .85rem 1.1rem; color: inherit; text-decoration: none; border-left: 4px solid var(--acct-rail); border-top: 1px solid var(--updog-line); font-variant-numeric: tabular-nums; }
+/* Accounts (Accounts page): a boxed panel per account kind, one rail row per account. Every row has the same grid:
+   [icon] name + muted line, balance (+ "of goal"), chevron, and the icon cell is a fixed size so all rows are equally
+   tall. A saver with a goal adds one full-width bar underneath, which is the only thing that makes a row taller. */
+.acct-item { --acct-rail: var(--updog-muted); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto auto; column-gap: .85rem; row-gap: .7rem; align-items: center; padding: .8rem 1.1rem; color: inherit; text-decoration: none; border-left: 4px solid var(--acct-rail); border-top: 1px solid var(--updog-line); font-variant-numeric: tabular-nums; line-height: 1.3; }
 .acct-item:first-child { border-top: 0; }
 .acct-item:hover { background: var(--updog-hover); }
 .acct-item:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
-.acct-spending { --acct-rail: var(--mud-palette-primary); }
-.acct-saver { --acct-rail: var(--mud-palette-info); }
-.acct-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.acct-name { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-.acct-sub { font-size: .8rem; color: var(--updog-muted); }
+.acct-rail-spending { --acct-rail: var(--mud-palette-primary); }
+.acct-rail-saver { --acct-rail: var(--mud-palette-info); }
+.acct-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in srgb, var(--acct-rail) 14%, transparent); color: var(--updog-muted); }
+.acct-emoji { color: #000; font-size: 1.3rem; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.acct-main { min-width: 0; display: flex; flex-direction: column; }
+.acct-title { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.acct-name { min-width: 0; font-size: 1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-sub { font-size: .8rem; color: var(--updog-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-flags { display: inline-flex; flex: none; align-items: center; gap: .25rem; color: var(--updog-muted); }
+.acct-flag { display: inline-flex; }
+.acct-flag .mud-icon-root { font-size: .95rem; }
+.acct-figures { display: flex; flex-direction: column; align-items: flex-end; }
 .acct-bal { font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
-.acct-go { flex: none; color: var(--updog-muted); }
+.acct-of { font-size: .75rem; color: var(--updog-muted); white-space: nowrap; }
+.acct-go { color: var(--updog-muted); }
+.acct-bar { grid-column: 1 / -1; height: .4rem; border-radius: 999px; overflow: hidden; background: var(--updog-line); }
+.acct-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--acct-rail); }
+.acct-bar-done .acct-bar-fill { background: var(--mud-palette-success); }
 
 /* Ledger: a plain aligned table, the compact-list look for rows that are not transactions. */
 .ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -166,7 +179,7 @@ code {
     .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stat-lead { grid-column: 1 / -1; }
     .stat-lead .stat-fig { font-size: 1.5rem; }
-    .acct-item { padding: .8rem .9rem; }
+    .acct-item { padding: .75rem .9rem; column-gap: .7rem; }
 }
 
 /* Transaction list (TransactionList / TransactionItem / TransactionAvatar).
@@ -218,6 +231,12 @@ code {
 .txn-detail { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .3rem .75rem; margin: 0; font-size: .82rem; }
 .txn-detail dt { color: var(--txn-muted); }
 .txn-detail dd { margin: 0; }
+/* The Up app deep link only works on a phone or tablet, so it is hidden everywhere else. */
+.txn-open-app { display: none; }
+.txn-open-app dd a { color: var(--mud-palette-primary); }
+@media (hover: none) and (pointer: coarse) {
+    .txn-open-app { display: contents; }
+}
 
 .txn-day-head { display: flex; justify-content: space-between; align-items: baseline; }
 .txn-day-head h3 { margin: 0; font-size: .85rem; font-weight: 600; }

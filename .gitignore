@@ -54,3 +54,7 @@ appsettings.Local.json
 
 # Personal data exported by scripts/fetch-up-data.mjs
 up-data/
+
+# scripts/demo (synthetic data and screenshot capture)
+scripts/demo/node_modules/
+demo-out/

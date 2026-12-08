@@ -17,6 +17,7 @@ public sealed class UpBankApiClient : IDisposable
             new RawJsonCapturingConverter<TransactionResource>(),
             new RawJsonCapturingConverter<CategoryResource>(),
             new RawJsonCapturingConverter<TagResource>(),
+            new RawJsonCapturingConverter<SaverResource>(),
         },
     };
 
@@ -44,15 +45,18 @@ public sealed class UpBankApiClient : IDisposable
         int? pageSize = null,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
-         CancellationToken ct = default)
+        string? filterAccountStatus = null,
+        CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterAccountType != null)
             qs = qs.Add("filter[accountType]", filterAccountType);
         if (filterOwnershipType != null)
             qs = qs.Add("filter[ownershipType]", filterOwnershipType);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync("api/v1/accounts" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -66,11 +70,12 @@ public sealed class UpBankApiClient : IDisposable
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterStatus != null)
             qs = qs.Add("filter[status]", filterStatus);
         if (filterSince.HasValue)
@@ -81,6 +86,8 @@ public sealed class UpBankApiClient : IDisposable
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
             qs = qs.Add("filter[tag]", filterTag);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync("api/v1/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -95,11 +102,12 @@ public sealed class UpBankApiClient : IDisposable
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
         if (filterStatus != null)
             qs = qs.Add("filter[status]", filterStatus);
         if (filterSince.HasValue)
@@ -110,10 +118,25 @@ public sealed class UpBankApiClient : IDisposable
             qs = qs.Add("filter[category]", filterCategory);
         if (filterTag != null)
             qs = qs.Add("filter[tag]", filterTag);
+        if (filterAccountStatus != null)
+            qs = qs.Add("filter[accountStatus]", filterAccountStatus);
 
         using var response = await _httpClient.GetAsync($"api/v1/accounts/{accountId}/transactions" + qs, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<PagedResource<TransactionResource>>(JsonOptions, ct) ?? throw new JsonException();
+    }
+
+    /// <summary>Lists active savers. Takes no filters: the endpoint returns current lifecycles only.</summary>
+    public async Task<PagedResource<SaverResource>> GetSaversAsync(
+        int? pageSize = null, CancellationToken ct = default)
+    {
+        var qs = new QueryBuilder();
+        if (pageSize != null)
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
+
+        using var response = await _httpClient.GetAsync("api/v1/savers" + qs, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<PagedResource<SaverResource>>(JsonOptions, ct) ?? throw new JsonException();
     }
 
     public async Task<T> GetAsync<T>(string url, CancellationToken ct = default)
@@ -142,7 +165,7 @@ public sealed class UpBankApiClient : IDisposable
     {
         var qs = new QueryBuilder();
         if (pageSize != null)
-            qs = qs.Add("page[size]", pageSize.ToString());
+            qs = qs.Add("page[size]", ClampPageSize(pageSize.Value));
 
         using var response = await _httpClient.GetAsync("api/v1/tags" + qs, ct);
         response.EnsureSuccessStatusCode();
@@ -153,6 +176,8 @@ public sealed class UpBankApiClient : IDisposable
     {
         _httpClient?.Dispose();
     }
+
+    private static string ClampPageSize(int pageSize) => Math.Clamp(pageSize, 1, PageSizes.Max).ToString();
 
     private sealed class QueryBuilder(string query = "")
     {
@@ -167,61 +192,79 @@ public static class UpBankApiClientExtensions
 {
     public static IAsyncEnumerable<AccountResource> GetAllAccountsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         string? filterAccountType = null,
         string? filterOwnershipType = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetAccountsAsync(
-            pageSize: 100,
+            pageSize: pageSize,
             filterAccountType: filterAccountType,
             filterOwnershipType: filterOwnershipType,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 
     public static IAsyncEnumerable<TagResource> GetAllTagsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         CancellationToken ct = default)
     {
-        return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: 100, ct: token), ct);
+        return Exhaust(client, (c, token) => c.GetTagsAsync(pageSize: pageSize, ct: token), ct);
+    }
+
+    public static IAsyncEnumerable<SaverResource> GetAllSaversAsync(
+        this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
+        CancellationToken ct = default)
+    {
+        return Exhaust(client, (c, token) => c.GetSaversAsync(pageSize: pageSize, ct: token), ct);
     }
 
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsAsync(
         this UpBankApiClient client,
+        int pageSize = PageSizes.Default,
         DateTimeOffset? filterSince = null,
         string? filterStatus = null,
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTransactionsAsync(
-            pageSize: 100,
+            pageSize: pageSize,
             filterStatus: filterStatus,
             filterSince: filterSince,
             filterUntil: filterUntil,
             filterCategory: filterCategory,
             filterTag: filterTag,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 
     public static IAsyncEnumerable<TransactionResource> GetAllTransactionsByAccountAsync(
         this UpBankApiClient client,
         string accountId,
+        int pageSize = PageSizes.Default,
         DateTimeOffset? filterSince = null,
         string? filterStatus = null,
         DateTimeOffset? filterUntil = null,
         string? filterCategory = null,
         string? filterTag = null,
+        string? filterAccountStatus = null,
         CancellationToken ct = default)
     {
         return Exhaust(client, (c, token) => c.GetTransactionsByAccountAsync(
             accountId,
-            pageSize: 100,
+            pageSize: pageSize,
             filterStatus: filterStatus,
             filterSince: filterSince,
             filterUntil: filterUntil,
             filterCategory: filterCategory,
             filterTag: filterTag,
+            filterAccountStatus: filterAccountStatus,
             ct: token), ct);
     }
 

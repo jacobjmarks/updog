@@ -12,4 +12,7 @@ public static class MoneyDisplay
 
         return (amount < 0 ? "−" : "+") + Math.Abs(amount).ToString("C");
     }
+
+    /// <summary>An unsigned amount in cents, for goal and balance text.</summary>
+    public static string Cents(long cents) => (cents / 100m).ToString("C");
 }

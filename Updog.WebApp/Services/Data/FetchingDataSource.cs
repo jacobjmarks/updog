@@ -17,6 +17,9 @@ public sealed class FetchingDataSource(
     public Task<IReadOnlyList<AccountResource>> GetAccountsAsync(CancellationToken ct = default) =>
         cache.GetAccountsAsync(ct);
 
+    public Task<IReadOnlyList<SaverResource>> GetSaversAsync(CancellationToken ct = default) =>
+        cache.GetSaversAsync(ct);
+
     public async Task<IReadOnlyList<TransactionResource>> GetTransactionsAsync(
         DateTimeOffset? since = null,
         DateTimeOffset? until = null,
@@ -53,7 +56,7 @@ public sealed class FetchingDataSource(
     {
         // Fetch only the uncovered gap: [since, current coverage boundary).
         var fetched = await client
-            .GetAllTransactionsAsync(filterSince: since, filterUntil: untilExclusive, ct: ct)
+            .GetAllTransactionsAsync(pageSize: PageSizes.Max, filterSince: since, filterUntil: untilExclusive, filterAccountStatus: AccountStatuses.Current, ct: ct)
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 
@@ -73,7 +76,7 @@ public sealed class FetchingDataSource(
     {
         // For account-scoped pages we only backfill that account's gap, then merge into shared cache.
         var fetched = await client
-            .GetAllTransactionsByAccountAsync(accountId, filterSince: since, filterUntil: untilExclusive, ct: ct)
+            .GetAllTransactionsByAccountAsync(accountId, pageSize: PageSizes.Max, filterSince: since, filterUntil: untilExclusive, filterAccountStatus: AccountStatuses.Current, ct: ct)
             .ToListAsync(ct);
         ct.ThrowIfCancellationRequested();
 

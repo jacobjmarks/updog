@@ -81,7 +81,7 @@ public static class SalaryInsightsCalculator
 
         foreach (var transaction in periodTransactions)
         {
-            var cents = (long)transaction.Attributes.Amount.ValueInBaseUnits;
+            var cents = transaction.Attributes.Amount.ValueInBaseUnits;
 
             if (cents > 0)
             {
