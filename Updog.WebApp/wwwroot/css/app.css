@@ -77,6 +77,8 @@ code {
 /* Page header (PageHeader). */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.25rem; }
 .page-head h1 { margin: 0; font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+/* FocusOnNavigate focuses the title on every navigation (screen-reader announcement); don't draw a ring on it. */
+h1:focus { outline: none; }
 .page-sub { margin: .25rem 0 0; font-size: .85rem; color: var(--updog-muted); }
 
 /* A row of page-level controls (filters, pager). Flat: inputs are the only chrome. */
